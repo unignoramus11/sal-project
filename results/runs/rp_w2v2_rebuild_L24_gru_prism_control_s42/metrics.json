@@ -1,0 +1,63 @@
+{
+  "config": {
+    "lr": 0.0002,
+    "batch_size": 48,
+    "min_epochs": 10,
+    "max_epochs": 100,
+    "patience": 5,
+    "val_per_epoch": 4,
+    "warmup_steps": 200,
+    "warmup_start_factor": 0.3333333333333333,
+    "grad_clip": 1.0,
+    "weight_decay": 0.0,
+    "seed": 42,
+    "device": "cuda",
+    "eval_batch_size": 64,
+    "extra": {
+      "features": "/ssd_scratch/nidhiv/sal_104897/w2v2_rebuild",
+      "layers": [
+        24
+      ],
+      "layer_names": [
+        "layer24"
+      ],
+      "probe": "gru",
+      "protocol": "prism",
+      "dim": 1024,
+      "size": {
+        "proj": 768,
+        "hidden": 320,
+        "params": 4729219,
+        "target": 4725763
+      }
+    }
+  },
+  "best_epoch": 11,
+  "best_check": 48,
+  "epochs_run": 14,
+  "seconds": 1744.3662958145142,
+  "n_params": 4729219,
+  "metrics": {
+    "train": {
+      "recall1": 21.888309717178345,
+      "recall5": 65.86015224456787,
+      "mean_km": 307.7648994364023,
+      "median_km": 234.8153090158063,
+      "n": 16904
+    },
+    "val": {
+      "recall1": 13.1074458360672,
+      "recall5": 48.46188127994537,
+      "mean_km": 418.189736855737,
+      "median_km": 356.07815998201863,
+      "n": 2243
+    },
+    "test": {
+      "recall1": 14.659224450588226,
+      "recall5": 50.35252571105957,
+      "mean_km": 414.4035661745822,
+      "median_km": 345.8949818711275,
+      "n": 3404
+    }
+  }
+}
