@@ -9,7 +9,8 @@ speaker-disjoint split of our rebuild are accepted there, since any other traini
 Inference has two steps, because the recognizers run in PRiSM's environment (envs/prism) and the probes in ours:
 
   1. Transcribe the audio with the probe's recognizer (W2V2 or ZIPA), using PRiSM's own model code:
-       envs/prism/bin/python scripts/transcribe.py --model zipa --data testset.parquet \
+       . tools/prism_env.sh     # activates envs/prism; W2V2's phoneme tokenizer needs its eSpeak paths
+       python scripts/transcribe.py --model zipa --data testset.parquet \
            --out outputs/transcripts/zipa_testset.parquet --device cuda
      (`--data` is a parquet file with an `audio` column of 16 kHz mono WAV bytes and an id column;
       scripts/audio_to_parquet.py builds one from a folder of audio files.)

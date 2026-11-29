@@ -52,7 +52,7 @@ On your own audio, transcribe with the checkpoint's recognizer first:
 
 ```sh
 uv run python scripts/audio_to_parquet.py my_audio/ my_audio.parquet
-envs/prism/bin/python scripts/transcribe.py --model zipa --data my_audio.parquet --id-col audio_path --out zipa.parquet
+(. tools/prism_env.sh && python scripts/transcribe.py --model zipa --data my_audio.parquet --id-col audio_path --out zipa.parquet)
 uv run python scripts/infer.py --checkpoint checkpoints/tp_zipa_rebuild_phone_bigram_speaker_split_s42.pt \
     --transcripts zipa.parquet --id-col audio_path --out predictions.csv
 ```
@@ -65,8 +65,10 @@ The data is our rebuild of Vaani-Hi (accept the Vaani terms on Hugging Face firs
 uv run python scripts/build_vaani_hi.py                                              # audio and labels
 uv run python scripts/make_splits.py data/vaani_hi_rebuild/vaani_hi_rebuild.parquet  # PRiSM's and speaker-disjoint splits
 uv run python scripts/make_benchmark.py                                              # 5-fold speaker-group benchmark
-envs/prism/bin/python scripts/transcribe.py --model zipa --data data/vaani_hi_rebuild/vaani_hi_rebuild.parquet \
+. tools/prism_env.sh                      # activates envs/prism; W2V2's phoneme tokenizer needs its eSpeak paths
+python scripts/transcribe.py --model zipa --data data/vaani_hi_rebuild/vaani_hi_rebuild.parquet \
     --out outputs/transcripts/zipa_rebuild.parquet                                  # and --model w2v2
+deactivate
 ```
 
 Then train a probe. `--probe` is `gru`, `shuffle`, `unigram` or `bigram`; `--protocol` is `prism`, `speaker_split` or

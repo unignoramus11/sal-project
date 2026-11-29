@@ -4,7 +4,8 @@ Each file becomes one row: `audio_path` (relative to the folder) and `audio` (16
 20 s as in Vaani-Hi). WAV, FLAC and OGG files are resampled and down-mixed if needed.
 
 Run:  uv run python scripts/audio_to_parquet.py my_audio/ my_audio.parquet
-      envs/prism/bin/python scripts/transcribe.py --model zipa --data my_audio.parquet --id-col audio_path \
+      . tools/prism_env.sh   # activates envs/prism; W2V2's phoneme tokenizer needs its eSpeak paths
+      python scripts/transcribe.py --model zipa --data my_audio.parquet --id-col audio_path \
           --out outputs/transcripts/zipa_my_audio.parquet
 """
 import argparse
