@@ -41,6 +41,8 @@ configs = sorted({config_of(d.name)[0] for d in (RESULTS / "runs").iterdir() if 
 for cfg in configs:
     if "_control" in cfg or "_official_" in cfg or "_bench" in cfg:   # other data/splits: official_eval.py, benchmark_eval.py
         continue
+    if "_testshuffle" in cfg:   # a rerun of the s42 BiGRU scored on shuffled test audio: results/order_ablation
+        continue
     e = ensemble(cfg)
     idx = pd.Index(e["metadata_idx"])
     true = meta.loc[idx, "state"].to_numpy()

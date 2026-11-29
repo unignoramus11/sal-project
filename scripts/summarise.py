@@ -92,6 +92,8 @@ def main():
             continue
         if "_official_" in d.name or "_bench" in d.name:   # other data/splits: official_eval.py, benchmark_eval.py
             continue
+        if "_testshuffle" in d.name:   # a rerun of the s42 BiGRU scored on shuffled test audio: results/order_ablation
+            continue
         cfg, seed = config_of(d.name)
         m = json.loads((d / "metrics.json").read_text())["metrics"]["test"]
         rows.setdefault(cfg, []).append(m)
