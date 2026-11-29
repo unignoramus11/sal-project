@@ -1,21 +1,30 @@
 look-alike codes: 1246 of 3581 speaker-split test utterances (49 of 223 test speakers) have a look-alike code in train
-                                      probe  all_lift  strict_lift  strict_lift_lo  strict_lift_hi  lookalike_lift
-          dense_ecapa_rebuild_speaker_split       0.4         -4.2           -12.1             2.2             9.1
-        dense_prosody_rebuild_speaker_split      -5.4         -4.8           -11.9             1.5            -6.7
-  tp_w2v2_rebuild_char_bigram_speaker_split       4.4          4.8            -1.8            12.5             3.5
-     tp_w2v2_rebuild_char_gru_speaker_split       4.3          4.2            -2.7            11.0             4.5
- tp_w2v2_rebuild_char_unigram_speaker_split       2.8          3.4            -2.3             9.6             1.8
- tp_w2v2_rebuild_phone_bigram_speaker_split       7.9          7.2            -0.0            15.0             9.2
-    tp_w2v2_rebuild_phone_gru_speaker_split       1.8          0.6            -4.8             5.8             4.1
-tp_w2v2_rebuild_phone_shuffle_speaker_split       5.3          6.0            -1.0            13.2             4.1
-tp_w2v2_rebuild_phone_unigram_speaker_split       3.1          3.7            -2.1            10.2             2.0
-  tp_zipa_rebuild_char_bigram_speaker_split      11.6         11.7             5.1            18.2            11.2
-     tp_zipa_rebuild_char_gru_speaker_split       4.0          3.8            -2.8            10.2             4.6
- tp_zipa_rebuild_char_unigram_speaker_split       3.2          3.5            -1.9             8.9             2.6
- tp_zipa_rebuild_phone_bigram_speaker_split      10.6         11.6             5.2            17.6             8.9
-    tp_zipa_rebuild_phone_gru_speaker_split       6.3          7.8             1.5            14.3             3.5
-tp_zipa_rebuild_phone_shuffle_speaker_split       5.9          7.8             1.9            14.5             2.3
-tp_zipa_rebuild_phone_unigram_speaker_split       2.9          2.7            -2.3             7.7             3.1
+                                            probe  all_lift  strict_lift  strict_lift_lo  strict_lift_hi  lookalike_lift
+              dense_channel_rebuild_speaker_split      -2.9         -2.6            -7.8             1.6            -3.5
+                dense_ecapa_rebuild_speaker_split       0.4         -4.2           -12.1             2.2             9.1
+              dense_prosody_rebuild_speaker_split      -5.4         -4.8           -11.9             1.5            -6.7
+        rp_w2v2_rebuild_L24_attn_pe_speaker_split       0.8         -0.5            -7.9             6.5             3.4
+           rp_w2v2_rebuild_L24_attn_speaker_split       1.9          0.8            -5.1             6.7             4.0
+   rp_w2v2_rebuild_L24_chunkshuffle_speaker_split       8.3          5.1            -2.4            14.4            14.3
+            rp_w2v2_rebuild_L24_gru_speaker_split       8.0          6.3            -0.5            13.7            11.4
+rp_w2v2_rebuild_L24_gru_speaker_split_testshuffle       8.5          6.3            -1.3            13.5            12.5
+    rp_w2v2_rebuild_L24_transformer_speaker_split       7.6          5.4            -1.4            12.4            11.9
+            rp_w2v2_rebuild_L2_attn_speaker_split       0.8         -0.9            -7.1             4.9             3.9
+             rp_w2v2_rebuild_L2_gru_speaker_split      11.1          6.6            -2.0            16.4            19.5
+        tp_w2v2_rebuild_char_bigram_speaker_split       4.4          4.8            -1.8            12.5             3.5
+           tp_w2v2_rebuild_char_gru_speaker_split       4.1          3.9            -2.6            10.5             4.5
+       tp_w2v2_rebuild_char_unigram_speaker_split       2.8          3.4            -2.3             9.6             1.8
+       tp_w2v2_rebuild_phone_bigram_speaker_split       7.9          7.2            -0.0            15.0             9.2
+          tp_w2v2_rebuild_phone_gru_speaker_split       3.2          3.1            -2.3             8.4             3.3
+      tp_w2v2_rebuild_phone_shuffle_speaker_split       6.0          6.8            -0.4            14.7             4.5
+      tp_w2v2_rebuild_phone_unigram_speaker_split       3.1          3.7            -2.1            10.2             2.0
+        tp_zipa_rebuild_char_bigram_speaker_split      11.6         11.7             5.1            18.2            11.2
+           tp_zipa_rebuild_char_gru_speaker_split       4.0          4.3            -2.2            10.6             3.5
+       tp_zipa_rebuild_char_unigram_speaker_split       3.2          3.5            -1.9             8.9             2.6
+       tp_zipa_rebuild_phone_bigram_speaker_split      10.6         11.6             5.2            17.6             8.9
+          tp_zipa_rebuild_phone_gru_speaker_split       5.7          7.1             0.6            14.0             3.0
+      tp_zipa_rebuild_phone_shuffle_speaker_split       5.3          6.9             1.1            13.4             2.2
+      tp_zipa_rebuild_phone_unigram_speaker_split       2.9          2.7            -2.3             7.7             3.1
 picture lookup:
 prompts      protocol       baseline  recall1   lo   hi  state_acc  test_utts  test_speakers  test_pictures_unseen
  shared         prism picture lookup     32.2 28.4 36.0       44.4       1098            365                   3.6

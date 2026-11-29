@@ -1,0 +1,66 @@
+{
+ "config": "mdl_zipa_rebuild_phone_shuffle_speaker_split",
+ "seed": 2,
+ "n": 16753,
+ "classes": 26,
+ "online_kbits": 70.46595860669477,
+ "prior_kbits": 77.98415402673989,
+ "uniform_kbits": 78.7464665980177,
+ "compression": 1.1175107549099068,
+ "gain_over_prior_kbits": 7.518195420045115,
+ "blocks": [
+  {
+   "end": 262,
+   "bits": 1231.5152061529661,
+   "uniform": true
+  },
+  {
+   "end": 524,
+   "bits": 1221.2132625301074,
+   "prior_bits": 1214.8922084379421,
+   "temperature": 49.99999999999999,
+   "bits_per_label": 4.661119322633998,
+   "prior_bits_per_label": 4.6369931619768785
+  },
+  {
+   "end": 1047,
+   "bits": 2413.185710057275,
+   "prior_bits": 2401.433081228915,
+   "temperature": 8.304413913138573,
+   "bits_per_label": 4.614121816553108,
+   "prior_bits_per_label": 4.591650250915707
+  },
+  {
+   "end": 2094,
+   "bits": 5163.333698365931,
+   "prior_bits": 5121.062037313238,
+   "temperature": 5.198992092407449,
+   "bits_per_label": 4.931550810282647,
+   "prior_bits_per_label": 4.891176730958202
+  },
+  {
+   "end": 4188,
+   "bits": 9045.557722627153,
+   "prior_bits": 9650.950024044994,
+   "temperature": 4.113620670850233,
+   "bits_per_label": 4.319750583871611,
+   "prior_bits_per_label": 4.608858655226836
+  },
+  {
+   "end": 8376,
+   "bits": 18303.319824515685,
+   "prior_bits": 19802.937605907904,
+   "temperature": 2.5753390380840617,
+   "bits_per_label": 4.370420206426859,
+   "prior_bits_per_label": 4.7284951303505025
+  },
+  {
+   "end": 16753,
+   "bits": 33087.83318244565,
+   "prior_bits": 38561.363863653925,
+   "temperature": 1.2757032600156442,
+   "bits_per_label": 3.9498428055921746,
+   "prior_bits_per_label": 4.603242672036997
+  }
+ ]
+}

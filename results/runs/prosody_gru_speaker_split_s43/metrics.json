@@ -1,0 +1,48 @@
+{
+  "config": {
+    "lr": 0.001,
+    "batch_size": 64,
+    "min_epochs": 10,
+    "max_epochs": 200,
+    "patience": 100,
+    "val_per_epoch": 4,
+    "warmup_steps": 200,
+    "warmup_start_factor": 0.3333333333333333,
+    "grad_clip": 1.0,
+    "weight_decay": 0.0,
+    "seed": 43,
+    "device": "cuda",
+    "eval_batch_size": 128,
+    "extra": {
+      "features": "/home/unignoramus/developer/sal-project/outputs/features/prosody_rebuild"
+    }
+  },
+  "best_epoch": 17,
+  "best_check": 71,
+  "epochs_run": 43,
+  "seconds": 2418.85840177536,
+  "n_params": 447171,
+  "metrics": {
+    "train": {
+      "recall1": 26.657912135124207,
+      "recall5": 68.46535205841064,
+      "mean_km": 269.1823245770591,
+      "median_km": 187.5057717761976,
+      "n": 16753
+    },
+    "val": {
+      "recall1": 9.878213703632355,
+      "recall5": 34.59630012512207,
+      "mean_km": 518.6090627945088,
+      "median_km": 493.85243718961203,
+      "n": 2217
+    },
+    "test": {
+      "recall1": 12.76179850101471,
+      "recall5": 41.72019064426422,
+      "mean_km": 479.51622159985345,
+      "median_km": 422.20548659329785,
+      "n": 3581
+    }
+  }
+}

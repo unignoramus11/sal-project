@@ -1,0 +1,53 @@
+{
+  "config": {
+    "lr": 0.001,
+    "batch_size": 64,
+    "min_epochs": 10,
+    "max_epochs": 200,
+    "patience": 100,
+    "val_per_epoch": 4,
+    "warmup_steps": 200,
+    "warmup_start_factor": 0.3333333333333333,
+    "grad_clip": 1.0,
+    "weight_decay": 0.0,
+    "seed": 44,
+    "device": "cuda",
+    "eval_batch_size": 256,
+    "extra": {
+      "vocab_size": 66,
+      "tokens": "char",
+      "probe": "gru",
+      "protocol": "all_f2",
+      "transcripts": "outputs/transcripts/zipa_rebuild.parquet",
+      "mean_len": 76.25656377505766
+    }
+  },
+  "best_epoch": 5,
+  "best_check": 21,
+  "epochs_run": 31,
+  "seconds": 1398.4560039043427,
+  "n_params": 1786627,
+  "metrics": {
+    "train": {
+      "recall1": 18.252268433570862,
+      "recall5": 57.33367204666138,
+      "mean_km": 362.89530486971495,
+      "median_km": 284.5930127877013,
+      "n": 15872
+    },
+    "val": {
+      "recall1": 9.420821070671082,
+      "recall5": 45.38123309612274,
+      "mean_km": 448.9115600734328,
+      "median_km": 389.3966517674036,
+      "n": 2728
+    },
+    "test": {
+      "recall1": 13.525836169719696,
+      "recall5": 44.098278880119324,
+      "mean_km": 464.8287237409391,
+      "median_km": 415.46710190099526,
+      "n": 3948
+    }
+  }
+}
