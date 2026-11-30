@@ -17,6 +17,7 @@ import os
 import re
 
 import matplotlib
+import matplotlib.ticker
 
 matplotlib.use("Agg")
 os.environ.setdefault("SOURCE_DATE_EPOCH", "0")   # fixed PDF creation date: same figure, same bytes
@@ -32,7 +33,7 @@ out = RESULTS / "figures"
 out.mkdir(parents=True, exist_ok=True)
 plt.rcParams.update({"font.family": "serif", "font.serif": ["Times", "Nimbus Roman", "DejaVu Serif"], "font.size": 8,
                      "axes.edgecolor": INK2, "axes.linewidth": 0.6, "xtick.color": INK2, "ytick.color": INK2,
-                     "axes.labelcolor": INK, "text.color": INK})
+                     "axes.labelcolor": INK, "text.color": INK, "pdf.fonttype": 42})   # TrueType, not Type 3
 
 PRETTY = {
     "dense_ecapa_rebuild": "Speaker embedding (ECAPA)", "dense_prosody_rebuild": "Prosody statistics (pooled)",
@@ -158,15 +159,17 @@ def fig_lookups():
     rows = [("Speaker-ID lookup", bl("speaker_lookup", "prism"), bl("speaker_lookup", "speaker_split")),
             ("Picture-ID lookup", pic.loc[("all", "prism", "picture lookup"), "recall1"],
              pic.loc[("all", "speaker_split", "picture lookup"), "recall1"]),
-            ("ECAPA voice embedding", cfg.loc["dense_ecapa_rebuild_prism", "recall1_mean"],
+            ("ECAPA voice probe", cfg.loc["dense_ecapa_rebuild_prism", "recall1_mean"],
              cfg.loc["dense_ecapa_rebuild_speaker_split", "recall1_mean"]),
-            ("Transcript match (W2V2)", knn.loc[("w2v2", "prism", 1), "recall1"], knn.loc[("w2v2", "speaker_split", 1), "recall1"]),
+            ("Transcript matcher (W2V2)", knn.loc[("w2v2", "prism", 1), "recall1"], knn.loc[("w2v2", "speaker_split", 1), "recall1"]),
             ("ZIPA phone bigrams", cfg.loc["tp_zipa_rebuild_phone_bigram_prism", "recall1_mean"],
              cfg.loc["tp_zipa_rebuild_phone_bigram_speaker_split", "recall1_mean"]),
+            ("W2V2 hidden states, BiGRU", cfg.loc["rp_w2v2_rebuild_L24_gru_prism", "recall1_mean"],
+             cfg.loc["rp_w2v2_rebuild_L24_gru_speaker_split", "recall1_mean"]),
             ("PRiSM's character BiGRU (W2V2)", cfg.loc["tp_w2v2_rebuild_char_gru_prism", "recall1_mean"],
              cfg.loc["tp_w2v2_rebuild_char_gru_speaker_split", "recall1_mean"]),
             ("Majority location", bl("majority", "prism"), bl("majority", "speaker_split"))]
-    fig, ax = plt.subplots(figsize=(6.3, 2.15))
+    fig, ax = plt.subplots(figsize=(6.3, 2.2))
     y = np.arange(len(rows))[::-1]
     for yi, (_, a, b) in zip(y, rows, strict=True):
         ax.plot([min(a, b), max(a, b)], [yi, yi], color=LINK, lw=2, zorder=1, solid_capstyle="round")
@@ -188,45 +191,48 @@ def fig_lookups():
 
 
 def fig_order():
+    """Recall@1 gain from order (a minus b, paired, 95% CI) under four conditions that remove one cue after another:
+    the rebuild with test speakers seen in training (PRiSM's split, 95% CI over speakers), new speakers
+    (speaker-disjoint split), and the benchmark with all pictures and with shared pictures only (95% CI over speaker
+    groups). Colour marks seen against new speakers; squares mark the benchmark, hollow ones its shared pictures."""
     comp = pd.read_csv(RESULTS / "tables" / "comparisons.csv").set_index(["a", "b"])
-    oo = pd.read_csv(RESULTS / "official" / "order_clean.csv").set_index(["protocol", "a"])
+    bp = pd.read_csv(RESULTS / "benchmark" / "paired.csv").set_index(["track", "a", "b"])
+    rows = [("Phone BiGRU vs shuffled\nphones, W2V2", "tp_w2v2_rebuild_phone_gru", "tp_w2v2_rebuild_phone_shuffle"),
+            ("Phone BiGRU vs shuffled\nphones, ZIPA", "tp_zipa_rebuild_phone_gru", "tp_zipa_rebuild_phone_shuffle"),
+            ("Hidden-state BiGRU vs\nchunk-shuffled, W2V2", "rp_w2v2_rebuild_L24_gru", "rp_w2v2_rebuild_L24_chunkshuffle"),
+            ("Phone bigrams vs\nunigrams, W2V2", "tp_w2v2_rebuild_phone_bigram", "tp_w2v2_rebuild_phone_unigram"),
+            ("Phone bigrams vs\nunigrams, ZIPA", "tp_zipa_rebuild_phone_bigram", "tp_zipa_rebuild_phone_unigram")]
+    conds = [("seen speakers (PRiSM's split)", DARK, "o", DARK),
+             ("new speakers (speaker-disjoint)", LIGHT, "o", LIGHT),
+             ("benchmark, all pictures", LIGHT, "s", LIGHT),
+             ("benchmark, shared pictures", LIGHT, "s", "white")]
 
-    def cp(a, b):
-        r = comp.loc[(a, b)]
+    def get(cond, a, b):
+        if cond < 2:
+            r = comp.loc[(f"{a}_{('prism', 'speaker_split')[cond]}", f"{b}_{('prism', 'speaker_split')[cond]}")]
+        else:
+            r = bp.loc[(("all", "shared")[cond - 2], a, b)]
         return r.recall1_diff, r.recall1_lo, r.recall1_hi
-
-    def op(P, a):
-        r = oo.loc[(P, a)]
-        return r["diff"], r.lo, r.hi
-    rows = [("BiGRU vs shuffled\nrelease, W2V2", op("prism", "tp_w2v2_official_phone_gru"), op("speaker_split", "tp_w2v2_official_phone_gru"))]
-    for m in ("w2v2", "zipa"):
-        rows.append((f"BiGRU vs shuffled\nrebuild, {m.upper()}", cp(f"tp_{m}_rebuild_phone_gru_prism", f"tp_{m}_rebuild_phone_shuffle_prism"),
-                     cp(f"tp_{m}_rebuild_phone_gru_speaker_split", f"tp_{m}_rebuild_phone_shuffle_speaker_split")))
-    rows.append(("Bigram vs unigram\nrelease, W2V2", op("prism", "tp_w2v2_official_phone_bigram"),
-                 op("speaker_split", "tp_w2v2_official_phone_bigram")))
-    for m in ("w2v2", "zipa"):
-        rows.append((f"Bigram vs unigram\nrebuild, {m.upper()}", cp(f"tp_{m}_rebuild_phone_bigram_prism", f"tp_{m}_rebuild_phone_unigram_prism"),
-                     cp(f"tp_{m}_rebuild_phone_bigram_speaker_split", f"tp_{m}_rebuild_phone_unigram_speaker_split")))
-    fig, ax = plt.subplots(figsize=(3.15, 3.2))
+    fig, ax = plt.subplots(figsize=(3.15, 3.15))
     y = np.arange(len(rows))[::-1] * 1.0
+    dys = (0.3, 0.1, -0.1, -0.3)
     for yi, (_, a, b) in zip(y, rows, strict=True):
-        for (e, lo, hi), c, dy in ((a, DARK, 0.17), (b, LIGHT, -0.17)):
-            ax.plot([lo, hi], [yi + dy] * 2, color=c, lw=1.4, solid_capstyle="round", zorder=2)
-            ax.scatter([e], [yi + dy], s=16, color=c, zorder=3, edgecolor="white", linewidth=0.6)
-            lab = f"{e:+.1f}".replace("-", "\u2212")
-            if hi < 0.5:
-                ax.text(lo - 0.6, yi + dy, lab, va="center", ha="right", color=INK2, fontsize=7)
-            else:
-                ax.text(hi + 0.6, yi + dy, lab, va="center", ha="left", color=INK2, fontsize=7)
+        for c, ((_, col, mk, face), dy) in enumerate(zip(conds, dys, strict=True)):
+            e, lo, hi = get(c, a, b)
+            ax.plot([lo, hi], [yi + dy] * 2, color=col, lw=1.2, solid_capstyle="round", zorder=2)
+            ax.scatter([e], [yi + dy], s=15, marker=mk, facecolor=face, edgecolor=col, linewidth=0.9, zorder=3)
+    ax.axhline(y[2] - 0.5, color=GRID, lw=0.6)
     ax.axvline(0, color=INK2, lw=0.6)
-    los = [v[1] for r in rows for v in r[1:]]
-    his = [v[2] for r in rows for v in r[1:]]
-    ax.set_xlim(min(los) - 4, max(his) + 4)
     ax.set_yticks(y, [r[0] for r in rows])
     ax.set_ylim(-0.6, len(rows) - 0.4)
-    ax.set_xlabel("Recall@1 gain from phone order (points)")
+    ax.set_xlabel("Recall@1 gain from order (points)")
     _clean(ax)
-    _legend(ax, ("seen speakers", "new speakers"))
+    ax.xaxis.set_major_locator(matplotlib.ticker.MultipleLocator(5))
+    from matplotlib.lines import Line2D
+    h = [Line2D([], [], marker=mk, ls="", ms=4.5, markerfacecolor=face, markeredgecolor=col, label=lab)
+         for lab, col, mk, face in conds]
+    ax.legend(handles=h, loc="lower left", bbox_to_anchor=(-0.62, 1.0), ncol=2, frameon=False, handletextpad=0.2,
+              columnspacing=0.8, borderaxespad=0.2, fontsize=7)
     fig.tight_layout(pad=0.2)
     for ext in ("pdf", "png"):
         fig.savefig(out / f"fig_order.{ext}", dpi=300, bbox_inches="tight", pad_inches=0.02)
@@ -235,24 +241,21 @@ def fig_order():
 
 def fig_benchmark():
     """Cross-validated benchmark: Recall@1 lift over the majority (95% CI over speaker groups) per probe; every test
-    speaker is new, so all marks use the new-speaker colour; filled = all pictures, hollow = shared pictures only."""
+    speaker is new, so all marks use the new-speaker colour, and squares as in fig_order; filled = all pictures,
+    hollow = shared pictures only. Probes run on one track only show one mark."""
     f = RESULTS / "benchmark" / "scores.csv"
     if not f.exists():
         return
     sc = pd.read_csv(f).set_index(["track", "probe"])
-    groups = [[("Picture-ID lookup", "picture lookup"), ("Transcript match, W2V2", "1-NN transcript (W2V2)"),
-               ("Transcript match, ZIPA", "1-NN transcript (ZIPA)")],
-              [("ECAPA voice", "dense_ecapa_rebuild"), ("Prosody statistics", "dense_prosody_rebuild")]]
+    # the probes the report discusses; Table tab_benchmark has every row
+    groups = [[("Picture-ID lookup", "picture lookup")],
+              [("ECAPA voice probe", "dense_ecapa_rebuild"), ("Channel probe", "dense_channel_rebuild")]]
     for rec in ("W2V2", "ZIPA"):
         groups.append([(f"{rec} {lab}", f"tp_{rec.lower()}_rebuild_{k}") for lab, k in
-                       [("phone unigram", "phone_unigram"), ("phone bigram", "phone_bigram"), ("char BiGRU", "char_gru"),
-                        ("phone BiGRU", "phone_gru"), ("shuffled BiGRU", "phone_shuffle")]])
-    rp = sorted({k for _, k in sc.index if str(k).startswith("rp_")})
-    if rp:
-        names = {"attn": "attention", "gru": "BiGRU", "chunkshuffle": "chunk-shuffled", "attn_pe": "attn + pos.",
-                 "transformer": "Transformer"}
-        groups.append([(f"RP {k.split('_rebuild_')[0][3:].upper()} {names.get(k.split('_rebuild_')[1].split('_', 1)[1], k)}", k)
-                       for k in rp])
+                       [("phone bigram", "phone_bigram"), ("phone BiGRU", "phone_gru"), ("shuffled BiGRU", "phone_shuffle")]])
+    for rec, layer in (("W2V2", "L24"), ("ZIPA", "L7")):    # hidden states of each recognizer's last layer
+        groups.append([(f"{rec} hidden, {lab}", f"rp_{rec.lower()}_rebuild_{layer}_{k}") for lab, k in
+                       [("attention", "attn"), ("BiGRU", "gru"), ("chunk-shuffled", "chunkshuffle")]])
     groups = [[(lab, k) for lab, k in g if ("all", k) in sc.index] for g in groups]
     groups = [g for g in groups if g]
     rows, ys, y, seps = [], [], 0.0, []
@@ -263,7 +266,7 @@ def fig_benchmark():
             y -= 1
         seps.append(y + 0.5)
         y -= 0.4
-    fig, ax = plt.subplots(figsize=(3.15, 0.2 * len(rows) + 0.75))
+    fig, ax = plt.subplots(figsize=(3.15, 0.17 * len(rows) + 0.75))
     for yi, (_, k) in zip(ys, rows, strict=True):
         for track, dy, face in (("all", 0.17, LIGHT), ("shared", -0.17, "white")):
             if (track, k) not in sc.index:
@@ -271,17 +274,19 @@ def fig_benchmark():
             r = sc.loc[(track, k)]
             ax.plot([r.recall1_vs_majority_lo, r.recall1_vs_majority_hi], [yi + dy] * 2, color=LIGHT, lw=1.3,
                     solid_capstyle="round", zorder=2)
-            ax.scatter([r.recall1_vs_majority], [yi + dy], s=18, facecolor=face, edgecolor=LIGHT, linewidth=1.0, zorder=3)
+            ax.scatter([r.recall1_vs_majority], [yi + dy], s=15, marker="s", facecolor=face, edgecolor=LIGHT, linewidth=1.0,
+                       zorder=3)
     for sy in seps[:-1]:
         ax.axhline(sy - 0.2, color=GRID, lw=0.6)
     ax.axvline(0, color=INK2, lw=0.6)
     ax.set_yticks(ys, [r[0] for r in rows])
     ax.set_ylim(min(ys) - 0.7, 0.7)
-    ax.set_xlabel("Recall@1 above the majority location (points)")
+    ax.set_xlabel("Recall@1 above the majority baseline (points)")
     _clean(ax)
+    ax.xaxis.set_major_locator(matplotlib.ticker.MultipleLocator(10))
     from matplotlib.lines import Line2D
-    h = [Line2D([], [], marker="o", ls="", ms=5, markerfacecolor=fc, markeredgecolor=LIGHT, label=lab)
-         for fc, lab in ((LIGHT, "all pictures"), ("white", "shared pictures only"))]
+    h = [Line2D([], [], marker="s", ls="", ms=4.5, markerfacecolor=fc, markeredgecolor=LIGHT, label=lab)
+         for fc, lab in ((LIGHT, "all pictures"), ("white", "shared pictures"))]
     ax.legend(handles=h, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, frameon=False, handletextpad=0.2,
               columnspacing=1.2, borderaxespad=0.2)
     fig.tight_layout(pad=0.2)

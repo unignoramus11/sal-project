@@ -4,7 +4,7 @@
 \usepackage{latexsym}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{microtype}
+\usepackage[protrusion=false]{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
@@ -13,11 +13,12 @@
 \usepackage{xcolor}
 \setlist{nosep, leftmargin=*}
 \newcommand{\geov}{\textsc{Geo-v}}
-% Draft marker for text that waits on results; scripts/check_report_numbers.py fails while any remains.
+% Draft marker for text that waits on results; scripts/check_report_numbers.py fails if any is left.
 \newcommand{\pending}[1]{{\color{red}[pending: #1]}}
 \makeatletter\setlength{\@dblfptop}{0pt}\setlength{\@dblfpsep}{24pt}\makeatother
+\renewcommand{\dbltopfraction}{0.9}\renewcommand{\dblfloatpagefraction}{0.6}\setcounter{dbltopnumber}{3}
 
-\title{Order, Duration, or Melody? Probing What Phone Recognizers Use\\to Geolocate Haryanvi and Hindi-Belt Speech}
+\title{Order, Duration, or Melody?\\Geolocating Haryanvi and Hindi-Belt Speech Rewards Knowing the Speaker and the Picture}
 
 \author{Mohit Kumar Singh \qquad\qquad Nidhi Vaidya \\
   Speech Analysis and Linguistics (Monsoon 2026), IIIT Hyderabad \\
@@ -27,397 +28,435 @@
 \maketitle
 
 \begin{abstract}
-\pending{abstract, written last from the final results}
+PRiSM benchmarks phone recognizers on placing Hindi-belt speech on the map, and credits phone order for a probe on
+the phone transcript beating one on the hidden states.
+However, on a rebuild of its data with speaker labels, PRiSM's split puts 97.9\% of test utterances with a training speaker, and most utterances
+describe a picture of the speaker's own district. We built a benchmark that tests every speaker group once, with a second track of pictures shared across
+districts. Under PRiSM's split a speaker-ID lookup reaches 98.0 Recall@1 and a picture-ID lookup 61.8, against 10.5 for the
+majority baseline. On the benchmark's shared pictures, none of the 20 probes we ran beats the majority baseline of 20.3. With new speakers, a BiGRU gains at most 1.3 points of Recall@1 from the order of phones, or of 200\,ms chunks of
+hidden states, and no such gain survives Holm correction.
+With all pictures, a BiGRU over the hidden states
+matches or beats the best transcript probe of the same recognizer, so PRiSM's gap comes from its attention probe. Longer voiceless stops in Haryana are absent in the cleanest recordings, and pitch contours do not raise
+Recall@1. These scores say little about dialect unless speakers and topic are held out.
 \end{abstract}
 
 \section{Introduction}
 PRiSM \citep{bharadwaj2026prism} benchmarks phone recognizers. One of its tasks, \geov{}, asks a probe to place
-an utterance from the Hindi belt on the map, using the Vaani-Hi data \citep{ghosh2025vaani}. PRiSM probes each
-recognizer in two ways. A transcript probe reads the predicted phone string; a representation probe reads the
-recognizer's hidden states. The transcript probe has the lower mean error (146\,km against 253\,km), and the
-authors suggest that phone order explains the gap.
+an utterance of Hindi-belt speech on the map. Its data, Vaani-Hi, is a sample of the Vaani corpus
+\citep{ghosh2025vaani}, and each utterance is labelled with the location of the speaker's postal code (pincode).
+PRiSM's transcript probe, a bidirectional GRU (BiGRU), reads the predicted phone string. Its representation probe
+pools the recognizer's last layer with learned attention; we call such probes hidden-state probes.
+The transcript probe is more accurate, with a mean error of 146\,km against 253\,km, and for the wav2vec2 phoneme recognizer a Recall@1 (the share of test utterances placed at the right pincode) of
+45.7 against 24.6. The authors suggest that phone order, which attention pooling discards,
+explains the gap. They do not test it.
 
-The result is surprising, because only the representation probe hears the voice, the intonation and the exact
-durations. We ask four questions. Does PRiSM's evaluation let probes score by recognising speakers or the picture
-being described, in place of dialect (RQ0)? Does order carry location beyond which units occur, in the phone string
-and in the hidden states, for seen and for new speakers (RQ1)? Do Haryana speakers lengthen consonants in the
-audio, and do the recognizers write the lengthening (RQ2)? Do pitch and intensity contours add location
-information to the transcript probe (RQ3)?
+Two properties of the task allow other explanations. PRiSM assigns utterances to training and test at random
+within each pincode, so a test speaker is almost always also a training speaker, and a probe can score by
+recognising the speaker. Vaani speakers also describe pictures, and most pictures show places in the speaker's own
+district, so the words of an utterance can name its location. Neither route needs any knowledge of dialect.
 
-To answer them we rebuilt PRiSM's data with speaker labels, audited and corrected PRiSM's own release, and built a
-benchmark in which every speaker is tested once, by a model that never heard that speaker, and in which the topic
-can be removed. On it we compare transcript, voice, prosody and representation probes with lookups that know
-nothing about dialect.
+We rebuilt Vaani-Hi with the speaker codes in Vaani's file names, audited PRiSM's released copy, and built a
+benchmark for two recognizers, the wav2vec2 phoneme model (W2V2) and ZIPA, in which every speaker group is tested once, by a model that never heard it. A second track of the
+benchmark keeps only pictures that are not tied to one district. We ask four questions, stated as we answered
+them. What do PRiSM's scores measure when speakers and pictures are shared between training and test (RQ0)? With
+both controlled, does the order of phones, or of hidden-state frames, carry location (RQ1)? Do Haryana speakers
+lengthen consonants, and do the recognizers write the lengthening (RQ2)? Does melody, the pitch and intensity contour of an utterance, add location to the transcript (RQ3)? We find the following.
+\begin{itemize}
+\item Under PRiSM's split, a speaker-ID lookup (98.0 Recall@1) and a picture-ID lookup (61.8) beat every probe. The
+voice probe's 41.6 is mostly speaker memorisation and falls to 10.1 on new speakers (\S\ref{sec:rq0}).
+\item On the benchmark, the best probe beats the majority baseline by 7.5 points with all pictures, and no probe we
+ran on shared pictures beats it (\S\ref{sec:rq0}).
+\item With new speakers, order adds nothing measurable, in the phones or in the hidden states, and the gain of phone bigrams over unigrams disappears when the topic is removed (\S\ref{sec:order}).
+\item PRiSM's gap between transcripts and hidden states comes from its attention probe. A BiGRU over the same hidden
+states scores 6.7 points (W2V2) and 5.7 points (ZIPA) above it on the benchmark, and with all pictures matches or
+beats the best transcript probe of the same recognizer (\S\ref{sec:tvh}).
+\item PRiSM's release repeats audio (28.0\% of its test rows have their exact audio in training) and places its largest
+pincode 844\,km from its post offices (\S\ref{sec:data}).
+\item The pooled lengthening of Haryana stops is absent in the cleanest recordings, and pitch contours lower the
+transcript probe's mean error but not its Recall@1 (\S\ref{sec:rq2}, \S\ref{sec:rq3}).
+\end{itemize}
 
 \section{Related work}
-\citet{foley2024where} geolocate speech from radio broadcasts and hold out whole stations, so that a model
-cannot succeed by recognising a station. PRiSM's \geov{} split instead assigns utterances to train and test at
-random within each pincode. A probe's score mixes what a representation encodes with what the probe can learn;
-control tasks \citep{hewitt2019control} and description length \citep{voita2020mdl} separate the two. Speech
-models encode phonetic detail differently in different layers \citep{pasad2021layerwise,wells2022phonetic}.
-\citet{mishra2011dialects} compared seven Hindi dialects and found that they keep the
-same basic sound inventory and differ in allophonic variation; for Haryanvi they report more open vowels and
-retroflex /r/, /n/ and /l/. Dialects can also differ in how often phones occur and in their order
-\citep{shim2024phonotactic}. PRiSM, citing \citet{devi2021haryanvi}, notes that speakers of the Bangru dialect of
-Haryanvi double consonants that are single in standard Hindi, and Hindi geminates have longer closures than single
-consonants \citep{ohala2007geminates}. Intonation also carries dialect identity
-\citep{grabe2002intonational,vicenik2013intonation}.
+A model can locate a recording by recognising its source instead of its dialect. \citet{foley2024where} geolocate
+speech from radio broadcasts and hold out whole stations, so that a model cannot succeed by recognising a station. PRiSM's \geov{} split does not
+hold out speakers. A probe's score also mixes what a representation encodes with what the probe can learn. Control tasks
+\citep{hewitt2019control} give each input a label that only memorisation can predict, and minimum description length
+\citep{voita2020mdl} measures how cheaply a probe codes the labels. Speech models encode phonetic detail
+differently in different layers \citep{pasad2021layerwise,wells2022phonetic}. We use control tasks and description
+length, and add lookups and shuffled-prediction nulls that know nothing about dialect, to ask what the task itself
+rewards.
+
+Hindi dialects keep the same basic sound inventory and differ in allophonic variation; for Haryanvi,
+\citet{mishra2011dialects} report more open vowels and retroflex /r/, /n/ and /l/. Dialects can also differ in how
+often phones occur and in their order \citep{shim2024phonotactic}. PRiSM, citing \citet{devi2021haryanvi}, notes
+that speakers of the Bangru dialect of Haryanvi double consonants that are single in standard Hindi, and Hindi
+geminates have longer closures than single consonants \citep{ohala2007geminates}. Intonation also carries dialect
+identity \citep{grabe2002intonational,vicenik2013intonation}. We test phone frequencies and order through the
+transcript probes, consonant length in the audio (RQ2), and intonation with a prosody probe (RQ3).
 
 \section{Data}
 \label{sec:data}
-Table~\ref{tab:data} compares the two versions of Vaani-Hi we use.
+\paragraph{Our rebuild.} PRiSM's copy of Vaani-Hi has no speaker labels. For that reason most of our analyses use a rebuild (Table~\ref{tab:data} in Appendix~\ref{app:versions}). We reran PRiSM's selection code on the public Vaani corpus at a fixed commit and obtained 22,551
+utterances (40.3 hours) from 26 pincodes in 9 states. A second machine produced the same files bit for bit. Each
+Vaani file name contains a speaker code, and the rebuild has 1,570 speaker codes, with a median of 5 and at most
+257 utterances each.
 
-\paragraph{Our rebuild.} Access to PRiSM's copy came late, and that copy has no speaker labels, so most of our
-analyses use a rebuild. We reran PRiSM's selection code on the public Vaani corpus at a fixed commit and
-obtained 22,551 utterances (40.3 hours) from 26 pincodes in 9 states. A second machine produced the same files
-bit for bit. Each Vaani file name contains a speaker code, and the rebuild has 1,570 speakers, with a median of 5 and at
-most 257 utterances each.
-
-\paragraph{PRiSM's release.} PRiSM's copy has 26,385 rows but only 21,481 distinct recordings. PRiSM's sampling
-script writes the first 600 clips of each of a district's four shards to the same 600 file names, so the shards
-overwrite each other's audio, but the metadata keeps one row per shard. In the release, 4,559 recordings appear in
-two to four rows, often with different labels, and 28.0\% of test rows have their exact audio in training. The
-largest class, pincode 171202 in Shimla, is placed in Afghanistan, 844\,km from its post offices, because PRiSM
-averages the coordinates of the pincode's post offices and three of them have latitude and longitude swapped.
+\paragraph{PRiSM's release.} PRiSM's copy has 26,385 rows but only 21,481 distinct recordings. Its sampling script saves the first 600 clips of each of a district's four shards under the same 600 file names.
+Each shard overwrites the audio of the one before, but the metadata keeps one row per shard. In the release, 4,559 recordings appear in two to four
+rows, often with different labels, and 28.0\% of test rows have their exact audio in training. The largest class,
+pincode 171202 in Shimla, is placed in Afghanistan, 844\,km from its post offices. PRiSM averages the coordinates of
+a pincode's post offices, and three of Shimla's have latitude and longitude swapped.
 
 \paragraph{Splits.} PRiSM splits utterances at random within each pincode. Under this split, 97.9\% of test
-utterances in our rebuild come from a speaker who is also in training. We add a speaker-disjoint split,
-stratified by pincode, in which no test speaker appears in training. We call its test speakers new speakers.
-Appendix~\ref{app:versions} lists every version of the data and every split we used, and
-Appendix~\ref{app:cues} measures what each shares between training and test.
+utterances in our rebuild come from a speaker who is also in training. We add a speaker-disjoint split, stratified
+by pincode, with 3,581 test utterances from 223 speakers, none of whom appears in training. We call its test
+speakers new speakers. Appendices~\ref{app:versions} and~\ref{app:cues} list every data version and split we used, and what each shares
+between training and test.
 
 \paragraph{Pictures.} Vaani speakers describe pictures, and 68\% of our utterances describe a picture of the
-speaker's own district. The topic of an utterance can point to its location without any dialect
-feature. The remaining utterances describe shared pictures that are not tied to a district.
+speaker's own district. The other utterances describe shared pictures, not tied to any district.
 
-\paragraph{Look-alike speakers and misplaced pincodes.} Speaker codes come from file names, and one person can
-appear under several codes. We grouped codes of one district whose voice embeddings are as close as two halves
-of one speaker's recordings. This merges 1,570 codes into 1,327 groups. In 34.8\% of the speaker-disjoint split's
-test utterances the speaker has such a look-alike code in training. PRiSM's coordinate recipe also places two of
-our pincodes far from the densest cluster of their post offices, 454552 (Dhar) by 266\,km and 834008 (Ranchi) by
-61\,km.
+\paragraph{Look-alike speakers.} One person can appear under several speaker codes. We merged the codes of one district into one speaker group when their voice embeddings were as similar as two
+halves of a single speaker's recordings. This merges 1,570 codes into
+1,327 speaker groups. In 34.8\% of the speaker-disjoint split's test utterances, the speaker's group also has a
+code in training. PRiSM's coordinate recipe also places two of our pincodes far from the densest cluster of their
+post offices, 454552 (Dhar) by 266\,km and 834008 (Ranchi) by 61\,km.
 
-\paragraph{Benchmark.} To remove these problems we built a benchmark from our rebuild. Speaker groups, not codes,
-are assigned to five folds within each pincode. Each fold is tested by a model trained on the other four. Pooling the
-out-of-fold predictions scores each of the 22,548 utterances once, by a model that never saw its speaker group. Every pincode sits at the densest cluster of its post offices. A second track keeps only the shared
-pictures (7,157 utterances from 650 speaker groups in 24 pincodes), where the picture says nothing about the
-location. The folds differ in size (3,801 to 6,022 test utterances) because a few speaker groups
-are large; pooling still tests each utterance exactly once. Merging is not perfect. In each fold, 1.1 to 7.4\% of
-test utterances still have a speaker code in training whose voice is that close, against 35.3\% on the
-speaker-disjoint split by the same measure.
+\paragraph{Benchmark.} To remove these problems we built a benchmark from our rebuild. Speaker groups are assigned to
+five folds within each pincode, and each fold is tested by a model trained and validated on the other four. Pooling the
+out-of-fold predictions scores each of the 22,548 distinct utterances once, by a model that never saw its speaker
+group. Every pincode sits at the densest cluster of its post offices. The folds differ in size (3,801 to 6,022 test
+utterances) because a few speaker groups are large. A second track keeps only the shared pictures (7,157 utterances
+from 650 speaker groups in 24 pincodes), where the topic says nothing about the location. Merging is not perfect. In each fold, 1.1 to 7.4\% of test utterances have a training code from another speaker
+group whose voice passes the same similarity threshold, against 35.3\% of test utterances on the speaker-disjoint
+split.
 
-\paragraph{Audio for duration.} Vaani-Hi has only 12 Haryana speakers. For RQ2 we use separate Vaani audio from
-three Haryana districts (Rohtak, Jhajjar, Charkhi Dadri) and New Delhi, 23,963 utterances in all.
+\paragraph{Audio for duration.} Vaani-Hi has only 12 Haryana speakers. For RQ2 we use separate Vaani audio from three
+Haryana districts (Rohtak, Jhajjar, Charkhi Dadri) and New Delhi, 23,963 utterances in all.
 
-\begin{table}[t]
-\centering\footnotesize
-\input{tables/tab_data.tex}
-\caption{The two versions of Vaani-Hi. PRiSM's release has no speaker labels; its speaker overlap is estimated
-from voice embeddings calibrated on our rebuild.}
-\label{tab:data}
-\end{table}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{../results/figures/fig_lookups.pdf}
-\caption{Under both splits the best lookup scores above every trained probe, though no lookup uses any
-information about dialect. All scores fall when test speakers are new, and the voice embedding falls to the
-majority baseline. Trained probes show the mean over seeds.}
+\caption{Lookups of the speaker and of the picture beat every trained probe under PRiSM's split (dark), and the
+picture-ID lookup still beats them with new speakers (light). The ECAPA voice probe falls to the majority baseline with new speakers. Test Recall@1 on our rebuild; trained probes show the mean over five seeds.}
 \label{fig:lookups}
 \end{figure*}
 
 \section{Method}
 \label{sec:method}
-\paragraph{Transcript, voice and prosody probes.} Every probe predicts a point on the globe and is trained with
-PRiSM's angular loss. The transcript probes read the phone strings of two recognizers, W2V2 and ZIPA
-\citep{zhu2025zipa}, produced with PRiSM's own code. They are PRiSM's two-layer BiGRU over characters, the same
-BiGRU over phones, the same BiGRU over phones shuffled within each utterance, and small MLPs over the relative
-frequencies of phones or characters (unigrams) or of adjacent pairs (bigrams). Shuffling keeps which phones occur
-and removes their order, so the BiGRU against the shuffled BiGRU measures what order adds. A voice probe is an MLP
-over ECAPA-TDNN embeddings \citep{desplanques2020ecapa}, which are trained to tell speakers apart and so capture the
-voice and the recording channel. A prosody probe is a BiGRU over F0, voicing and intensity contours from Praat
-\citep{jadoul2018parselmouth,boersma2024praat}, also fused with the transcript BiGRU by averaging their predictions
-with a weight chosen on validation data. A channel probe is the same MLP over features of the recording alone. They
-are the mean spectrum of the quietest tenth of each utterance's frames (background noise and the codec's band limit),
-the noise floor, the speech level, their difference and the share of clipped samples. It measures how much
-location the recording conditions carry.
+\paragraph{Transcript probes.} Every probe predicts a point on the globe and is trained with PRiSM's angular loss.
+The transcript probes read the phone strings of two recognizers, the wav2vec2 phoneme model \citep[W2V2;][]{xu2022simple}
+and ZIPA \citep{zhu2025zipa}, produced with PRiSM's code. They are PRiSM's two-layer BiGRU over the characters of the phone string, the same BiGRU over phones, the same BiGRU over phones shuffled within each utterance, and small multilayer perceptrons (MLPs) over the relative frequencies of phones or characters (unigrams), or of
+those and their adjacent pairs (bigrams). Shuffling keeps which phones occur and removes their order. The BiGRU against the shuffled BiGRU measures what
+order adds. Bigrams against unigrams
+measure what adjacent pairs add.
 
-\paragraph{Representation probes.} A representation probe reads the frames of one recognizer layer, or a learned
-weighted sum of three layers. PRiSM's probe pools the frames with learned attention and feeds the result to an
-MLP. It cannot use frame order. We compare it with order-aware probes of about the same size (within 10\% of its
-trainable parameters): the same attention with positional encodings added, a BiGRU, and a Transformer. A fourth
-probe runs the BiGRU on frames whose 200\,ms chunks are put in random order. This keeps order inside each chunk and
-removes it across chunks. \pending{which recognizers and layers were run (W2V2 layer 24 at least)}
+\paragraph{Voice, recording and prosody probes.} The ECAPA voice probe is an MLP over the embeddings of ECAPA-TDNN
+\citep{desplanques2020ecapa}, a speaker-verification model. A channel probe is the same MLP over features of the recording alone. The features are the mean log-mel energies in 40 bands over the quietest tenth of the frames (background
+noise and the codec's band limit), the noise floor, the speech level, their difference, the share of clipped samples and the mean sample value. A prosody probe is a BiGRU over contours of F0, voicing
+and intensity from Praat \citep{jadoul2018parselmouth,boersma2024praat}, normalised within each utterance so that the probe sees the shape of the melody, not the speaker's pitch range. We fuse it with the ZIPA phone BiGRU by a weighted
+average of their predictions, with the weight chosen on validation data. A simpler prosody probe is an MLP over
+pooled statistics of the contours.
 
-\paragraph{References.} Four references learn nothing about dialect. The majority baseline always predicts the
-most common training location. A speaker-ID lookup predicts the most common training location of the test
-utterance's speaker, and a picture-ID lookup does the same for the picture. A transcript matcher finds the most
-similar training transcript (character n-grams) and copies its location. On the benchmark each is computed per
-fold from that fold's training part.
+\paragraph{Hidden-state probes.} A hidden-state probe reads the frames of one recognizer layer. PRiSM's probe pools them with learned attention and feeds the result to an MLP. It cannot use frame order. We compare it with a BiGRU and a Transformer of about the same size
+(within 10\% of its trainable parameters), which let frames interact before pooling, and with the attention probe
+given positional encodings. A chunk-shuffled BiGRU is the same BiGRU on frames whose 200\,ms chunks are put in random order, in training and
+test. This keeps order inside each chunk and removes it
+across chunks. We ran W2V2's last layer (layer 24) under both splits with five seeds, and on the benchmark with three
+seeds per fold on both tracks. With new speakers we also ran the Transformer, the attention probe with positions, and W2V2's layer 2. We ran
+ZIPA's last layer (its encoder output) on the benchmark's all-pictures track only, with the attention probe and the
+BiGRU.
+
+\paragraph{References.} Four references need no training. The majority baseline always predicts the most
+common training pincode. A speaker-ID lookup predicts the most common training pincode of the test utterance's
+speaker, and a picture-ID lookup does the same for the picture. A transcript matcher copies the location of the most similar training transcript, compared by TF-IDF weights of
+character 1- to 4-grams; it can match dialect words as well as topic words. On the benchmark each is computed per fold
+from that fold's training part.
+
+\paragraph{Control task.} Following \citet{hewitt2019control}, we permute the speakers' home pincodes among speakers,
+so every utterance carries another speaker's location. The labels then hold no dialect but stay constant within a
+speaker. Under PRiSM's split a probe can beat the majority baseline on these labels only by recognising speakers it
+saw in training.
 
 \paragraph{Metrics and statistics.} Recall@1, PRiSM's metric, is the share of test utterances for which, of all
-distinct test locations, the one nearest to the prediction is the true one. We also report mean error in km.
-Probes on the rebuild's two splits have five seeds, and probes on each benchmark fold three; predictions are
-averaged over seeds. Comparisons are paired on the same test utterances, with 95\% confidence intervals from a
-bootstrap over speakers (over speaker groups on the benchmark), because utterances of one speaker are not
-independent. A probe's lift is its Recall@1 minus the majority baseline's on the same utterances. Where one location is
-common, a probe can carry location and still lose to the majority. On the benchmark we also compare each probe
-with its own predictions shuffled among speaker groups. Each group's predictions are averaged into one, every group
-counts once, and the shuffle stays within a fold. This keeps the probe's distribution of guesses and removes any
-link to the input (2,000 shuffles). A second version shuffles only among groups that the channel probe places at
-the same pincode; a probe that beats it carries location that the recording conditions do not explain. We also
-measure how many bits a probe saves when coding the pincode (minimum description length, \citealp{voita2020mdl}).
+distinct test locations, the one nearest to the prediction is the true one. We also report the mean error in km.
+Probes on the rebuild's two splits have five seeds and probes on each benchmark fold three; lifts and paired comparisons score the seed ensemble, whose predictions are averaged over seeds. Tables give the
+mean and sd of single seeds, so the two can differ by a point or more. The exceptions are the prosody BiGRU under PRiSM's split (four seeds) and the phone BiGRUs with control labels
+(two seeds). A probe's lift is its Recall@1 minus the majority baseline's on the same utterances. Its km gain is how much lower
+its mean error is than that of the best constant location, the single point with the lowest mean error on the
+training data. Online description length \citep{voita2020mdl} counts the bits a probe saves over the location prior
+when it codes the training pincodes block by block. Comparisons
+are paired on the same test utterances, with 95\% confidence intervals from a bootstrap over speakers (over speaker
+groups on the benchmark), because the utterances of one speaker are not independent. Where we call a benchmark
+comparison significant, its $p$ is Holm-adjusted over that track's comparisons of transcript and hidden-state probes (28 with all
+pictures, 24 on shared pictures); other $p$ values are unadjusted.
 
-\paragraph{Duration.} Forced alignment of the standard spelling \citep{pratap2024mms} locates single voiceless
-stops between vowels. Praat's voicing and burst landmarks give each stop's voiceless interval and closure. A
-mixed model compares Haryana with New Delhi, with a fixed effect per word, a control for speaking rate and a
-random intercept per speaker. Lexical geminates (e.g., \textit{acch\=a}) check that the measure tracks length.
+\paragraph{Nulls.} On the benchmark we also compare each probe with its own predictions shuffled among speaker groups
+of the same fold (2,000 shuffles), with each group's predictions averaged into one so that every group counts once (group Recall@1).
+This null keeps the probe's distribution of guesses and removes any link to the input. A second null shuffles only
+among groups that the channel probe places at the same pincode; a probe that beats it carries location that the
+recording conditions do not explain.
 
-\begin{table*}[t]
-\centering\small
-\input{tables/tab_main.tex}
-\caption{Test Recall@1 (mean $\pm$ sd over seeds) and mean error in km of the seed ensemble on our rebuild.
-The picture-ID lookup has no km value because it predicts a pincode, not a point.}
-\label{tab:main}
-\end{table*}
+\paragraph{Duration.} Forced alignment of the standard spelling \citep{pratap2024mms} locates single voiceless stops
+between vowels. Praat's voicing and burst landmarks give each stop's voiceless interval and closure. A mixed model
+compares Haryana with New Delhi, with a fixed effect per word, a control for speaking rate and a random intercept per
+speaker. Lexical voiceless geminates (e.g., \textit{mi\d{t}\d{t}\={\i}}, \textit{acch\=a}) check that the measure tracks
+length.
 
 \begin{table*}[t]
 \centering\footnotesize
 \input{tables/tab_benchmark.tex}
-\caption{The benchmark: every speaker group tested once, by a model that never saw it. Recall@1 of the pooled
-out-of-fold predictions, its lift over the majority location with a 95\% confidence interval over speaker groups,
-and the km saved against the best constant location. Shared pictures carry no information about the location.}
+\caption{Every speaker group in the benchmark is tested once, by a model that never saw it. Recall@1 of the pooled
+out-of-fold predictions (three seeds per fold), its lift over the majority baseline with a 95\% confidence interval
+over speaker groups, and the km saved against the best constant location. Shared pictures carry no information about
+the location. ZIPA hidden states were run on the all-pictures track only.}
 \label{tab:bench}
 \end{table*}
 
 \section{Results}
 \label{sec:results}
-Table~\ref{tab:main} gives every probe on our rebuild under both splits, Table~\ref{tab:bench} gives the
-benchmark, and Figure~\ref{fig:lookups} shows the main comparison on the rebuild.
 
-\subsection{RQ0: speakers and topic}
-Under PRiSM's split, a lookup that knows only the speaker reaches 98.0 Recall@1, against 10.5 for the majority
-baseline. The ECAPA voice embedding reaches 41.6. When every speaker is relabelled with another speaker's
-location, a control task that keeps speaker identity and removes dialect, ECAPA still scores 33.2 against a
-control majority of 14.0. Most of its score is speaker recognition. On new speakers ECAPA scores 10.1, the
-majority level.
+\subsection{RQ0: speakers and pictures}
+\label{sec:rq0}
+Under PRiSM's split, lookups of the speaker and of the picture beat every trained probe (Figure~\ref{fig:lookups};
+Appendix~\ref{app:main} lists every probe). A speaker-ID lookup reaches 98.0 Recall@1 and a picture-ID lookup 61.8 [58.9, 64.7], against
+10.5 for the majority baseline. The best trained probe, the ECAPA voice probe, reaches 41.6. PRiSM's own probe, the character BiGRU over W2V2 transcripts, reaches 20.5.
 
-The transcripts identify speakers too. The transcript matcher reaches 39.6 under PRiSM's split, and for 25\% of
-test utterances its nearest training transcript comes from the same speaker; by chance this would happen for
-0.3\%. On new speakers it scores 18.2.
+The voice probe's score is mostly speaker memorisation, and the control task finds no such memorisation in the
+transcript and hidden-state probes (Appendix~\ref{app:control}). With control labels, ECAPA still reaches 33.2 against a control majority of 14.0, 19.1
+points above it. The transcript and hidden-state probes score between 3.9 points below and 1.9 points above the control majority. The transcripts do carry speaker identity. For 25\% of test utterances, the transcript matcher's
+nearest training transcript comes from the same speaker, against 0.3\% by chance. With control labels, the
+transcript probes gain at most 1.9 points from it.
 
-A lookup by picture ID scores 61.8 [58.9, 64.7] under PRiSM's split, above
-PRiSM's reported 45.7, and 27.5 [20.7, 36.5] on new speakers, above every transcript probe. Each
-district-specific picture is described only by speakers of that district, so naming the picture names the place.
-For new speakers on shared pictures, the same lookup scores 10.1, below that subset's majority of 21.3, so these
-pictures give no location.
+With new speakers every score falls, and the picture still beats every probe. The voice probe falls to 10.1, at the majority baseline of 10.0. ZIPA phone bigrams fall to 21.3, W2V2 phone bigrams to 17.8 and the BiGRU over W2V2
+hidden states to 17.5. The picture-ID lookup still reaches 27.5 [20.7, 36.5]. On the shared pictures of new speakers
+it scores 10.1, below that subset's majority of 21.3, so these pictures carry no location. Description length
+falls the same way. ZIPA phone bigrams save 21.0\,kbits over the location prior under PRiSM's split and 7.9\,kbits
+with new speakers.
 
-The benchmark also removes look-alike speakers (Table~\ref{tab:bench}, Figure~\ref{fig:bench}). There the ECAPA
-voice embedding falls below the majority, by 2.8 [0.4, 5.6] points. Its small gain on the speaker-disjoint
-split came from look-alike speakers. With all pictures, the picture-ID lookup is 18.4 [15.1, 22.4] points above
-the majority, more than any trained probe; the best transcript probe so far, ZIPA phone bigrams, is 6.0 [3.8, 8.1] points
-above it. On shared pictures every lookup and every probe run so far is at or below the majority, and no
-transcript probe saves distance against the best constant location (every interval includes zero).
+On the benchmark, which also removes look-alike speakers, the pattern is the same with all pictures
+(Table~\ref{tab:bench}, Figure~\ref{fig:bench}). The picture-ID lookup is 18.4 [15.1, 22.4] points above the majority
+baseline, more than any probe. The best probes are the BiGRU over ZIPA hidden states, 7.5 [5.0, 10.0] points above
+it, and ZIPA phone bigrams, 6.0 [3.8, 8.1] points above. The voice probe falls below the majority baseline, by 2.8 [0.4, 5.6] points.
 
-Losing to the majority does not mean the probes learned nothing (Table~\ref{tab:checks}). On shared pictures one
-location covers a fifth of the utterances, and a probe that spreads its guesses loses to always naming it. Against
-its own shuffled predictions, every probe run so far does better; its output depends on the input. ZIPA phone
-bigrams reach 13.5 group Recall@1 against 8.0 shuffled. The recording channel alone also beats its shuffle (11.4
-against 8.0). Places differ in how they were recorded. When the shuffle stays among groups that the channel probe
-places at the same pincode, ZIPA phone bigrams still reach 13.5 against 9.3 ($p < 0.001$). Some location
-information without the topic therefore remains, and most of it is not the recording channel, but it is too weak to
-beat the most common location. Models trained on all pictures and tested on shared ones do worse than the majority,
-by 2.9 to 16.7 points, because they learned to rely on the picture.
-\pending{BiGRUs and representation probes on the benchmark}
+On shared pictures, no lookup and no probe beats the majority baseline of 20.3; every lift is at or below zero. The
+upper ends of the 95\% intervals rule out a lift above 2.1 points for every trained probe. The closest are the shuffled phone
+BiGRUs of ZIPA ($-$0.3 [$-$2.5, 2.1]) and W2V2 ($-$1.0 [$-$3.4, 1.6]). ZIPA phone bigrams are at $-$1.8 [$-$4.9, 1.4]
+and the BiGRU over W2V2 hidden states at $-$2.7 [$-$5.6, 0.1].
+
+Losing to the majority baseline does not mean that the probes learned nothing (Appendix~\ref{app:checks}). On shared
+pictures one location covers a fifth of the test utterances, and a probe that spreads its guesses loses to always
+naming it. Every probe beats its own predictions shuffled among speaker groups; ZIPA phone bigrams reach 13.5 group
+Recall@1 against 8.0 shuffled. The recording channel alone also beats its shuffle (11.4 against 8.0), so places
+differ in how they were recorded. When the shuffle stays among groups that the channel probe places at the same
+pincode, ZIPA phone bigrams still reach 13.5 against 9.3, and the BiGRU over W2V2 hidden states 13.6 against 10.0
+(both $p < 0.001$). In distance, that BiGRU is 53\,km [9, 100] closer than the best constant location, the only probe
+on shared pictures whose interval excludes zero. Probes trained on all pictures and tested on shared ones fall 2.5 to 16.7 points below the majority baseline of
+the shared pictures. These probes appear to rely on the picture.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{../results/figures/fig_benchmark.pdf}
-\caption{Recall@1 above the majority location on the benchmark, with 95\% confidence intervals over speaker
-groups. Every test speaker is new. With shared pictures only (hollow), no probe beats the majority.}
+\caption{On shared pictures (hollow) no probe beats the majority baseline. Recall@1 above the majority baseline on
+the benchmark, with 95\% confidence intervals over speaker groups; every test speaker is new. The figure shows the
+probes the text discusses; Table~\ref{tab:bench} has every row. ZIPA hidden states were run with all pictures only.}
 \label{fig:bench}
 \end{figure}
 
-\begin{table*}[t]
-\centering\small
-\begin{minipage}{0.8\textwidth}
-\input{tables/tab_release.tex}
-\caption{Test Recall@1 on PRiSM's release (mean $\pm$ sd over seeds). The first column uses the data and split as
-released, the second the corrected rows under PRiSM's split, and the third the corrected rows with new speakers,
-found by clustering voices. The corrected rows keep one row per recording, drop conflicting labels and put Shimla
-at its post offices.}
-\label{tab:release}
-\end{minipage}
-\end{table*}
-
 \subsection{PRiSM's release}
-With PRiSM's settings and our code, PRiSM's character BiGRU scores 45.5\,$\pm$\,1.1 Recall@1 on its own data and
-split, against the 45.7 it reports (Table~\ref{tab:release}). The ECAPA voice
-embedding reaches 55.1 and the transcript matcher 58.9, though neither can know dialect.
-
-We built a corrected version with one row per recording, dropping recordings whose copies carry different
-pincodes and moving Shimla to its post offices (19,731 rows). The release has no speaker labels, so we clustered
-the ECAPA embeddings into 375 pseudo-speakers. The same clustering, applied to our rebuild where speakers are
-known, leaves 2.1\% of test speakers in training. On the corrected rows the scores stay close to the released
-ones under PRiSM's split. Under the speaker-disjoint split every probe falls to between 3.4 and 9.6 Recall@1,
-around the majority of 6.8. Removing duplicate audio changes little; removing shared speakers removes almost
-everything. \pending{ZIPA BiGRUs on the release}
+\label{sec:release}
+With PRiSM's settings and our code, PRiSM's character BiGRU scores 45.5\,$\pm$\,1.1 Recall@1 on the release, against
+the 45.7 that PRiSM reports (Appendix~\ref{app:release}). On the same data the ECAPA voice probe reaches 55.1, the
+transcript matcher 58.9 and W2V2 phone bigrams 59.6. We corrected the release by keeping one row per recording, dropping recordings whose copies carry different
+pincodes, and moving Shimla to its post offices (19,731 rows). The release has no speaker labels. We clustered the ECAPA embeddings into 375 pseudo-speakers instead. The same clustering, applied to our rebuild where speakers are known,
+leaves the speakers of 2.1\% of test utterances in training. Under PRiSM's split the corrected rows change the scores by at most 2.3
+points. With new speakers every probe and the transcript matcher fall to between 3.4 and 9.6 Recall@1, around the
+majority baseline of 6.8.
 
 \subsection{RQ1: order}
-Figure~\ref{fig:order} shows what phone order adds, paired on the same test utterances. On the corrected release,
-PRiSM's BiGRU over phones beats the same BiGRU on shuffled phones by 18.6 [15.5, 22.3] points when speakers are
-shared, and by $-$0.3 [$-$3.5, 2.4] on new speakers. On our rebuild the gain is smaller with shared speakers
-(3.9 for W2V2, 4.3 for ZIPA) and absent on new speakers ($-$3.5 [$-$6.5, $-$1.0] and 0.4 [$-$1.9, 2.9]).
-\pending{rebuild BiGRU comparisons with five seeds}
+\label{sec:order}
+Phone order helps the BiGRU only when test speakers were seen in training (Figure~\ref{fig:order}). On the corrected release, W2V2's phone BiGRU beats the same BiGRU on shuffled phones by 18.7 [15.4, 22.3] points under PRiSM's split and
+by 1.2 [$-$1.4, 3.9] with new speakers. On our rebuild the gain under PRiSM's split is 3.3 for W2V2 and 4.0 for ZIPA.
+With new speakers it is $-$2.8 [$-$5.7, $-$0.5] and 0.4 [$-$2.0, 2.6]. On the benchmark it is 0.0 and 1.3 with all
+pictures (for ZIPA, $p = 0.04$ unadjusted and $p = 0.32$ after Holm correction). On shared pictures the shuffled BiGRU scores higher, by 4.1 points for W2V2 and 5.7 for ZIPA. With new speakers, every difference whose interval excludes zero favours the shuffled BiGRU, except ZIPA's 1.3
+[0.1, 2.5] on the benchmark.
 
-On our rebuild, phone bigrams beat phone unigrams on new speakers by 4.8
-[2.6, 6.9] points for W2V2 and 7.8 for ZIPA, and phones beat characters by 3.5 [2.1, 5.1] for W2V2. On the
-release with new speakers the bigram gain is 1.8 [$-$0.9, 4.7], from only 59 test pseudo-speakers. Description
-length agrees with the rebuild result: ZIPA phone bigrams save 7.9\,kbits over the location prior on new speakers,
-against 21.0\,kbits under PRiSM's split.
+Phone bigrams beat unigrams, but the gain disappears when the topic is removed. With new speakers on our rebuild, bigrams beat
+unigrams by 4.8 [2.6, 6.9] points for W2V2 and 7.8 [5.4, 10.5] for ZIPA. On the benchmark the gain is 2.4 [1.3, 3.5]
+and 5.1 [3.9, 6.4] points with all pictures, and 0.2 [$-$1.3, 1.7] and 0.3 [$-$1.6, 2.5] on shared pictures. Once the picture carries no location, the intervals rule out a bigram gain above 2.5 points. Adjacent phones form
+parts of words, and words name what the speaker describes. The shared-picture track also has a third of the
+training data. Models trained on all pictures and tested on shared-picture utterances keep part of the gain, 1.0 points for W2V2 and 4.0 for ZIPA (not paired), so we cannot fully separate the topic from the training
+size.
 
-On the benchmark, phone bigrams beat phone unigrams by 2.4 [1.3, 3.5] points for W2V2 and 5.1 [3.9, 6.4] for ZIPA
-with all pictures, and by 0.2 [$-$1.3, 1.7] and 0.3 [$-$1.6, 2.5] on shared pictures. Once the picture says nothing
-about the place, the bigram gain is gone. Bigrams identify words, and words name what is being described.
-\pending{BiGRU against shuffled BiGRU on the benchmark}
+Frame order beyond 200\,ms adds nothing measurable to the hidden states either (Appendix~\ref{app:rp}). The BiGRU over
+W2V2's last layer minus the chunk-shuffled BiGRU is $-$0.2 [$-$2.5, 2.1] points under PRiSM's split, $-$0.3 [$-$2.5,
+1.9] with new speakers, 1.3 [$-$0.6, 2.8] on the benchmark with all pictures and 1.2 [$-$0.2, 2.8] on shared
+pictures. Adding positional encodings to PRiSM's attention probe changes its score by $-$1.1 [$-$2.6, 0.2]
+with new speakers.
 
-\pending{representation probes: order-aware against PRiSM's attention, and the BiGRU against chunk-shuffled
-frames, on new speakers, on the benchmark and under PRiSM's split}
-
-\begin{table*}[t]
-\centering\footnotesize
-\input{tables/tab_rp.tex}
-\caption{Representation probes on our rebuild: test Recall@1 (mean $\pm$ sd over seeds) and mean error in km of the
-seed ensemble, then paired differences in Recall@1 on the same test utterances with 95\% confidence intervals over
-speakers. Order-aware probes are within 10\% of the attention probe's trainable parameters.}
-\label{tab:rp}
-\end{table*}
+Shuffling chunks only at test time does lower the score of a BiGRU trained on ordered frames, from 18.4 to 13.9,
+12.7 and 9.9 for chunks of 200, 100 and 20\,ms (one seed, new speakers). A BiGRU trained and tested on shuffled
+200\,ms chunks, though, scores 17.8 against 17.5 for the ordered one (five seeds). The test-time drop reflects the mismatch between training and test input.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{../results/figures/fig_order.pdf}
-\caption{Recall@1 gain from phone order, with 95\% confidence intervals. The BiGRU gains from order only when test
-speakers were seen in training.}
+\caption{Phone order helps the transcript BiGRU only with seen speakers, and the bigram gain disappears on shared
+pictures. Recall@1 of each order-aware probe minus its order-free version (seed ensembles), with paired 95\% confidence
+intervals over speakers (rebuild) or
+speaker groups (benchmark). The hidden-state comparison keeps order within 200\,ms chunks.}
 \label{fig:order}
 \end{figure}
 
+\subsection{Transcripts against hidden states}
+\label{sec:tvh}
+With all pictures, PRiSM's comparison holds on our data, but what it measures is the attention probe. On the
+benchmark, PRiSM's character BiGRU beats PRiSM's attention probe by 3.0 [1.9, 4.3] points for W2V2 and by 1.1 [0.0,
+2.1] for ZIPA. A BiGRU over the same hidden states beats the attention probe by 6.7 [4.8, 8.7] points for W2V2 and
+5.7 [4.3, 7.2] for ZIPA, and by 4.4 [2.6, 6.7] for W2V2 on shared pictures. With new speakers, a Transformer of the
+same size beats it by 5.7 [3.0, 8.7]. The chunk-shuffled BiGRU also beats attention, so what the BiGRU adds does not depend on order beyond 200\,ms. It may use the order within a chunk, a span of a few phones.
+
+With all pictures, the hidden states read by a BiGRU match or beat the best transcript probe of the same recognizer,
+phone bigrams. We compare transcripts and hidden states only within one recognizer. On the benchmark, the W2V2
+hidden-state BiGRU scores 1.9 [0.6, 3.2] points above W2V2 phone bigrams (Holm-adjusted $p = 0.072$), and the ZIPA
+hidden-state BiGRU 1.5 [0.4, 2.7] points above ZIPA phone bigrams (Holm-adjusted $p = 0.072$). Neither difference
+survives Holm correction. On our rebuild the W2V2
+hidden-state BiGRU is 0.1 [$-$2.3, 3.0] points above W2V2 phone bigrams with new speakers and 3.1 [0.5, 5.5] above
+them under PRiSM's split. On shared pictures it is 0.6 [$-$1.1, 2.4] points above W2V2 phone bigrams ($p = 0.57$), but there the shuffled
+phone BiGRU is the best W2V2 transcript probe, at 19.3 against 17.6. These comparisons score seed ensembles. The
+hidden-state BiGRU varies more across seeds (sd 3.0 under PRiSM's split, against 0.8 for W2V2 phone bigrams) and
+gains more from averaging; by the mean of single seeds it is 0.4 points below phone bigrams under PRiSM's split.
+
 \subsection{RQ2: consonant duration}
+\label{sec:rq2}
+Voiceless stops are longer in Haryana than in New Delhi when all recordings are pooled, but not in clean recordings.
 We measured 26,033 single voiceless stops between vowels, from 3,003 speakers. Pooled over all recordings, their
-voiceless interval in Haryana is $\times$1.14 [1.11, 1.18] as long as in New Delhi (Table~\ref{tab:gem}). The effect
-does not survive a check of recording quality. Haryana's recordings are noisier (median SNR 26.8\,dB against
-31.8\,dB). Split into fifths by SNR (Table~\ref{tab:gemsnr}), the Haryana effect falls from $\times$1.23 [1.13, 1.35]
+voiceless interval in Haryana is $\times$1.14 [1.11, 1.18] as long as in New Delhi. The
+effect does not survive a check of recording quality. Haryana's recordings are noisier (median signal-to-noise ratio, SNR, 26.8\,dB against 31.8\,dB). Split into fifths by SNR (Table~\ref{tab:gemsnr} in Appendix~\ref{app:gem}), the Haryana effect falls from $\times$1.23 [1.13, 1.35]
 in the noisiest fifth to $\times$0.99 [0.94, 1.04] in the cleanest. The measure does track length in clean audio.
-There, lexical geminates (e.g., \textit{acch\=a}) are $\times$1.65 as long as single stops in both regions, against
-$\times$1.44 in New Delhi's noisiest third. Noise compresses the length contrast. Within New Delhi alone, cleaner
-recordings give longer voiceless intervals ($\times$1.07 per standard deviation of SNR); noise shortens the measured
-New Delhi stops more than the Haryana ones, and that alone can produce the pooled effect. A linear SNR covariate
-leaves the pooled effect at $\times$1.14, because the dependence is not linear. Speakers recorded in noisy places may
-also differ from those in quiet ones, but where the measure works best it finds no difference. We find no
-lengthening of voiceless stops in Haryana that holds in clean recordings.
+There, lexical geminates are $\times$1.65 as long as single stops in both regions, against $\times$1.44 in New
+Delhi's noisiest third, so noise compresses the length contrast. Noise shortens the measured New Delhi stops
+($\times$1.07 [1.05, 1.09] longer per standard deviation of SNR) but not the Haryana ones ($\times$0.98 [0.97,
+0.99]), so the two regions differ most in noisy recordings. We do not know why noise affects the regions
+differently.  
 
-W2V2 writes a doubled consonant for only 1.0\% of the Haryana stops and
-ZIPA for 1.9\%. W2V2's doubled stops are the longer ones (AUC 0.73 for predicting doubling from the voiceless
-interval); ZIPA's are not (0.46). Across all consonants, W2V2 doubles fewer in Haryana than in other states
-(1.00\% against 1.17\%, $p = 0.012$), and ZIPA shows no difference (1.63\% against 1.82\%, $p = 0.30$). A heuristic
-syllabification of the recognizer strings, a syllable-level view of doubling, gives Haryana a share of closed
-syllables inside the range of the other states (17.1\% against 16.4--20.0\% for W2V2, 20.0\% against
-18.2--22.4\% for ZIPA).
+The recognizers rarely write doubled stops. W2V2 writes a doubled consonant for only 1.0\% of the Haryana stops we measured and ZIPA for 1.9\%. W2V2's doubled stops are the longer ones (area under the ROC curve 0.73 for predicting doubling from the voiceless
+interval); ZIPA's are not (0.46). Across all consonants in the Vaani-Hi rebuild, W2V2 doubles fewer in Haryana than in the other states (1.00\%
+against 1.17\%, $p = 0.012$), and ZIPA shows no difference (1.63\% against 1.82\%, $p = 0.30$). Doubling closes the syllable before it, so we also syllabified the recognizer strings with a heuristic. This gives
+Haryana a share of closed syllables inside the range of the other
+states (17.1\% against 16.4--20.0\% for W2V2, 20.0\% against 18.2--22.4\% for ZIPA).
 
-\begin{table}[t]
-\centering\footnotesize
-\input{tables/tab_gem_snr.tex}
-\caption{The Haryana effect on the voiceless interval within fifths of the utterance's SNR (tokens per region, and
-the multiplicative effect from the primary mixed model with a 95\% confidence interval), and the length of lexical
-geminates relative to single stops within thirds of SNR.}
-\label{tab:gemsnr}
-\end{table}
 
-\begin{table*}[t]
-\centering\small
-\input{tables/tab_gemination.tex}
-\caption{Haryana against New Delhi, as multiplicative effects from mixed models with 95\% confidence intervals.
-The last row is the validity check on lexical geminates.}
-\label{tab:gem}
-\end{table*}
-
-\subsection{RQ3: intonation}
-Pooled prosody statistics score below the majority under both splits (4.8 Recall@1 on new speakers). A BiGRU over
-the contours, with one seed so far, scores 11.3 on new speakers against a majority of 10.0, a difference of 1.3
-[$-$5.1, 7.8]. Fused with the ZIPA phone BiGRU, it lowers the mean error from 441 to 426\,km ($-$14.9 [$-$21.6,
-$-$8.1]) and leaves Recall@1 unchanged within its interval ($-$1.2 [$-$3.4, 0.8]). Without look-alike speakers the
-prosody BiGRU's distance gain shrinks from 132 to 48\,km [$-$14, 123], and the fusion gain stays at $-$12.9\,km
-[$-$20.0, $-$5.1]. On the benchmark the pooled statistics are 6.5 [4.0, 9.3] points below the majority.
-\pending{prosody BiGRU and fusion with five seeds (PC queue)}
+\subsection{RQ3: melody}
+\label{sec:rq3}
+Pitch and intensity contours lower the transcript probe's mean error a little and do not change its Recall@1
+measurably.
+Pooled prosody statistics score below the majority baseline under both splits (4.8 Recall@1 with new speakers) and on
+the benchmark (6.5 [4.0, 9.3] points below it with all pictures). All RQ3 probes below use new speakers. A BiGRU over the contours scores 11.9\,$\pm$\,1.8, against a majority baseline of 10.0; the lift of its seed ensemble is 1.6
+[$-$4.2, 7.2]. Fused with the ZIPA phone BiGRU, it lowers the mean error by 8.2 to 17.2\,km in each of the five seeds,
+and every interval excludes zero. The fusion changes Recall@1 by $-$1.2 to $-$0.4 points, and every interval includes
+zero. On test speakers without a look-alike code in training, the fusion lowers the mean error by 5.1 to 12.9\,km, and the interval
+excludes zero in three of the five seeds.
 
 \section{Discussion}
 \label{sec:discussion}
-PRiSM's geolocation task mostly rewards recognising speakers and topics. On PRiSM's own data a voice embedding beats
-PRiSM's transcript probe, and once speakers are new, every probe falls close to the majority. The gain from phone
-order that PRiSM points to appears only when test speakers were seen in training, the pattern a probe would show if
-it memorised each speaker's phone sequences. \pending{order on the benchmark, transcript and representation probes}
+PRiSM's \geov{} scores mostly measure whether the test speaker, or the picture they describe, was seen in training.
+Once the benchmark holds both out, no probe we ran beats the majority baseline, phone order adds nothing measurable,
+and hidden states read by a BiGRU do as well as the transcripts.
 
-With speakers and the picture removed, transcripts still carry some location. It is weak. It loses to always naming
-the most common location, but it beats the probes' own shuffled predictions, and most of it is not explained by the
-recording channel. The recording channel carries location of its own. That matters for any probe that hears audio,
-the representation probes included. \pending{representation probes against the shuffled and channel-matched nulls}
+What remains without speakers and topic is weak location information that our channel probe does not explain.
+On shared pictures every probe beats its shuffled predictions, and all but four beat the channel-matched shuffle,
+but none beats always naming the most common location. The channel itself carries location, and earlier layers may
+carry more of it. A BiGRU over W2V2's layer 2 scores 20.5 with new speakers, against 17.5 for the last layer (not paired), and we have
+no channel-matched test for it.
 
 The one dialect feature we measured in the audio, longer voiceless stops in Haryana, does not hold in clean
-recordings, and the recognizers rarely write doubled stops. We find no evidence that the phone strings encode
-consonant length differences between these dialects.
+recordings, and the recognizers rarely write doubled stops. We find no evidence that the phone strings encode the
+consonant length differences described for Bangru Haryanvi. For studies that use \geov{} to compare recognizers, we
+suggest speaker-disjoint folds with a shared-picture track, and lift over the majority baseline reported next to
+Recall@1.
 
 \section*{Limitations}
-Vaani-Hi has only 12 Haryana speakers, and New Delhi stands for standard Hindi only approximately. On PRiSM's
-release the speakers are estimated from voice embeddings, not known. Speaker groups on the benchmark are also
-estimated from voices. Two people with similar voices can be merged, and one person recorded on two devices can
-stay apart. The acoustic landmarks are automatic and were not checked by hand, and they are less reliable in noisy audio,
-where they compress the contrast between geminates and single stops. The channel probe sees the recording
-conditions only through its features, and the channel-matched test cannot rule out channel effects it misses.
-Recognizer output is not a phonetic gold standard.
-\pending{representation-probe coverage (recognizers, layers, seeds)}
+Vaani-Hi has only 12 Haryana speakers, and New Delhi stands for standard Hindi only approximately. On PRiSM's release
+the speakers are estimated from voice embeddings, and on the benchmark the speaker groups are too; two people with
+similar voices can be merged, and one person recorded on two devices can stay apart. We probed the hidden states of
+the last layer only on the benchmark, and ZIPA's hidden states on the all-pictures track only, without the shuffled
+and channel-matched nulls. The control task has two seeds for the phone BiGRUs. The acoustic landmarks are automatic
+and were not checked by hand, and they are less reliable in noisy audio. The channel probe sees the recording
+conditions only through its features, so the channel-matched test cannot rule out channel effects it misses. All
+results come from one corpus, and recognizer output is not a phonetic gold standard.
 
 \section*{Ethics}
-Vaani is released under CC-BY 4.0 with speaker consent. We report only aggregate results and make no attempt to
-identify speakers.
+Vaani is released under CC BY 4.0 with speaker consent. We report only aggregate results, and our voice clustering
+only groups recordings under anonymous speaker codes.
+
+\section*{Contributions}
+Mohit Kumar Singh rebuilt Vaani-Hi with speaker codes, made PRiSM's split and the speaker-disjoint split, merged
+look-alike speaker codes into speaker groups, and built the benchmark with its shared-picture track. He audited
+PRiSM's release and made the corrected version. He ran the W2V2 and ZIPA transcription of every dataset, every
+transcript-probe run on every split, the voice, channel and prosody-statistics probes, the lookups and the
+description-length runs. He wrote the scoring pipeline, the confidence intervals over speaker groups and the shuffled
+and channel-matched nulls, and carried out the consonant-duration study of RQ2 (forced alignment, duration
+measurement and the SNR check). He made the released checkpoints, the inference script and the test set, and wrote
+the report and the slides.
+
+Nidhi Vaidya verified that our rebuild matches bit for bit (all 22,551 recordings and labels). She extracted the W2V2
+and ZIPA hidden states on the Ada cluster and ran the layer sweep. She ran every hidden-state probe run (attention, order-aware and chunk-shuffled probes), for W2V2 with new speakers,
+under PRiSM's split and on the benchmark, for ZIPA on the benchmark, and for the speaker-control task. She added the test-time order ablation, trained the prosody BiGRU and its
+fusion with the transcript probe (RQ3), and wrote the syllable analysis of the recognizers' output (RQ2). She fixed
+the Ada job setup and edited the proposal.
+
+\section*{Code and data}
+Code, splits, results and two trained probes are at \url{https://github.com/unignoramus11/sal-project}, and the
+speaker-disjoint test set with audio and transcripts is linked from its README. On that test set, the released ZIPA
+phone-bigram probe (seed 42) scores 21.9 Recall@1 (mean error 417\,km) and the W2V2 one 18.2 (449\,km); the five-seed
+means are 21.3 and 17.8.
 
 \bibliography{custom}
 
+\onecolumn
 \appendix
 \section{Data versions and splits}
 \label{app:versions}
-Table~\ref{tab:versions} lists every version of the data and every split we used. Each row removes one more way
-to score without dialect. The probe is W2V2 phone bigrams throughout, and the majority baseline is computed on the
-same test utterances and labels, so the gap between the two columns is what the probe adds. The duration study
-(RQ2) uses separate Vaani audio and is not part of this table.
+Table~\ref{tab:data} compares the two versions of Vaani-Hi. Table~\ref{tab:versions} lists every version of the data
+and every split we used. Each row removes one more way to score without dialect. The probe is W2V2 phone bigrams
+throughout, and the majority baseline is computed on the same test utterances and labels, so the gap between the two
+is what the probe adds. The probe is far above the majority baseline when test speakers are also in training. With new speakers the gap
+shrinks on every version of the data, and the probe falls below the majority baseline on
+the benchmark's shared pictures and with control labels.
 
-The probe is far above the majority only when test speakers are also in training. On new speakers the gap shrinks
-on every version of the data, and it disappears once the topic is removed (shared pictures) or the labels carry no
-dialect (control labels).
+\begin{table}[!htbp]
+\centering\small
+\begin{minipage}{0.6\textwidth}
+\input{tables/tab_data.tex}
+\caption{The two versions of Vaani-Hi. PRiSM's release has no speaker labels; its speaker overlap is estimated
+from voice embeddings calibrated on our rebuild.}
+\label{tab:data}
+\end{minipage}
+\end{table}
 
-\begin{table*}[t]
-\centering\footnotesize
+\begin{table}[!htbp]
+\centering\small
 \input{tables/tab_versions.tex}
-\caption{Every data version and split, from PRiSM's release to the benchmark. Recall@1 on the test set;
-probe values are mean $\pm$ sd over seeds. With control labels, both columns score the reassigned locations.}
+\caption{Every data version and split, from PRiSM's release to the benchmark. Test Recall@1 of W2V2 phone bigrams
+(mean $\pm$ sd over seeds; the benchmark pools its folds) and of the majority baseline on the same utterances. With
+control labels, both columns score the reassigned locations.}
 \label{tab:versions}
-\end{table*}
+\end{table}
 
 \section{What training and test share}
 \label{app:cues}
 Table~\ref{tab:cues} measures, for the same data versions and splits, how often a test utterance shares its
-recording, its speaker or its picture with training. The picture lookup predicts the location where
-the test picture was most often described in training; its lift is its Recall@1 minus the majority baseline's on
-the same test utterances and labels.
+recording, its speaker or its picture with training. The picture lookup predicts the location where the test
+picture was most often described in training, and its lift is its Recall@1 minus the majority baseline's. Under
+PRiSM's split the picture lookup also scores on control labels (43.5 against a majority of 14.0), and those labels
+carry no location. The median picture is described by a single speaker, so under this split the lookup partly recognises
+speakers. Only with new speakers does the lift measure the topic alone. There the picture gives away the location
+with all pictures and gives nothing on shared pictures, in the rebuild and in the benchmark.
 
-The speaker-disjoint split separates speaker codes but not always people. In 34.8\% of its test utterances the
-speaker has a look-alike code in training. The benchmark merges these codes and removes both.
-
-Under PRiSM's split the picture lookup also scores on control labels (43.5 against a majority of 14.0), although
-those labels carry no location. Each picture is described by few speakers, so under this split the lookup partly
-recognises speakers. Only with new speakers does the lift measure the topic alone. There the picture still gives
-away the location on all pictures and gives nothing on shared pictures, in the rebuild and in the benchmark.
-
-\begin{table*}[t]
-\centering\footnotesize
+\begin{table}[!htbp]
+\centering\small
 \input{tables/tab_cues.tex}
 \caption{What each data version and split shares between training and test, as a percentage of test utterances
 (the picture columns are Recall@1). On the release the speakers are estimated from calibrated voice embeddings.
@@ -425,14 +464,105 @@ A look-alike code is another code of the same district whose voice matches as cl
 speaker's recordings. ``Labels real'' is no when every speaker is given another speaker's location. The benchmark
 pools its five folds, so every utterance is tested once.}
 \label{tab:cues}
-\end{table*}
+\end{table}
 
-\begin{table*}[t]
-\centering\footnotesize
+\section{All probes on the rebuild}
+\label{app:main}
+Table~\ref{tab:main} gives every lookup and every transcript, voice, recording and prosody probe on our rebuild,
+under PRiSM's split and with new speakers.
+
+\begin{table}[!htbp]
+\centering\small
+\input{tables/tab_main.tex}
+\caption{Our rebuild under PRiSM's split and with new speakers: test Recall@1 (mean $\pm$ sd over five seeds; four
+for the prosody BiGRU under PRiSM's split) and mean error in km of the seed ensemble. We did not compute km for the picture-ID lookup on the rebuild.}
+\label{tab:main}
+\end{table}
+
+\section{Control task}
+\label{app:control}
+Table~\ref{tab:control} gives every probe we ran with control labels. Under PRiSM's split only the voice embedding
+scores far above the control majority. With new speakers no probe can know the speaker, and every probe falls below
+the control majority.
+
+\begin{table}[!htbp]
+\centering\small
+\input{tables/tab_control.tex}
+\caption{Control task on our rebuild: test Recall@1 with real labels and with control labels, in which every speaker
+carries another speaker's location, each next to its own majority baseline. Mean $\pm$ sd over seeds.}
+\label{tab:control}
+\end{table}
+
+\section{Shuffled and channel-matched nulls}
+\label{app:checks}
+Table~\ref{tab:checks} compares every benchmark probe trained and tested on shared pictures with its own predictions
+shuffled among speaker groups of the same fold, and with the shuffle restricted to groups that the channel probe
+places at the same pincode. Every probe beats the first null. The channel-matched null is harder, and four probes do not beat it at $p < 0.05$ (unadjusted), the W2V2 attention probe, the W2V2 phone BiGRU
+($p = 0.052$), W2V2 phone unigrams and the prosody statistics.
+
+\begin{table}[!htbp]
+\centering\small
 \input{tables/tab_checks.tex}
-\caption{Benchmark probes against their own predictions shuffled among speaker groups of the same fold, and
-against the shuffle restricted to groups that the channel probe places at the same pincode. Group Recall@1 and km
-average each speaker group's pooled prediction, so every group counts once; $p$ is one-sided from 2,000 shuffles.}
+\caption{Benchmark probes on shared pictures against their own predictions shuffled among speaker groups of the same
+fold, and against the shuffle restricted to groups that the channel probe places at the same pincode. Group Recall@1
+and km average each speaker group's pooled prediction, so every group counts once; $p$ is one-sided from 2,000
+shuffles.}
 \label{tab:checks}
-\end{table*}
+\end{table}
+
+\section{PRiSM's release}
+\label{app:release}
+Table~\ref{tab:release} gives the probes on PRiSM's release as released, on the corrected rows, and with new
+speakers found by clustering voices. The corrected rows change little, and with new speakers every probe falls close to the majority baseline.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{minipage}{0.62\textwidth}
+\input{tables/tab_release.tex}
+\caption{PRiSM's release: test Recall@1 (mean $\pm$ sd over seeds) as released, on the corrected rows under PRiSM's
+split, and on the corrected rows with new speakers found by clustering voices.}
+\label{tab:release}
+\end{minipage}
+\end{table}
+
+\section{Hidden-state probes on the rebuild}
+\label{app:rp}
+Table~\ref{tab:rp} gives every hidden-state probe we ran on our rebuild, and the paired comparisons that test order in
+the hidden states and set them against the transcripts of the same recognizer.
+
+\begin{table}[!htbp]
+\centering\small
+\input{tables/tab_rp.tex}
+\caption{Hidden-state probes on our rebuild: test Recall@1 (mean $\pm$ sd over five seeds) and mean error in km of the
+seed ensemble, then paired differences in Recall@1 of the seed ensembles on the same test utterances, with 95\%
+confidence intervals over speakers. Order-aware probes are within 10\% of the attention probe's trainable parameters.}
+\label{tab:rp}
+\end{table}
+
+\section{Duration}
+\label{app:gem}
+Table~\ref{tab:gemsnr} splits the Haryana effect by recording quality, and Table~\ref{tab:gem} gives the pooled
+effect under each model variant. Every variant finds longer stops in Haryana when all recordings are pooled. We split only the main model by SNR,
+and its effect is absent in the cleanest fifth; the closure measures were not split by SNR.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{minipage}{0.55\textwidth}
+\input{tables/tab_gem_snr.tex}
+\caption{The Haryana effect on the voiceless interval falls to $\times$1 in the cleanest recordings. Tokens per
+region and the multiplicative effect from the main mixed model, with a 95\% confidence interval, within fifths of the
+utterance's SNR; then the length of lexical geminates relative to single stops within thirds of SNR.}
+\label{tab:gemsnr}
+\end{minipage}
+\end{table}
+
+\begin{table}[!htbp]
+\centering\small
+\begin{minipage}{0.8\textwidth}
+\input{tables/tab_gemination.tex}
+\caption{Haryana against New Delhi, pooled over all recordings, as multiplicative effects from mixed models with
+95\% confidence intervals. The last row is the validity check on lexical geminates.}
+\label{tab:gem}
+\end{minipage}
+\end{table}
 \end{document}
