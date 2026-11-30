@@ -25,8 +25,8 @@
 {\serif\bfseries\LARGE\color{ink}Order, Duration, or Melody? Speaker guide}\par\vspace{4pt}
 7 minutes of talk, then 3 minutes of questions. Nine slides, no backup slides: answer questions from the slides or
 point to the report (section numbers below).\par
-\who{Mohit} 3:40 (slides 4 and 6, parts of 5, 7 and 8, slide 9)\quad·\quad \who{Nidhi} 3:10 (slides 1--3, parts
-of 5, 7 and 8)\quad·\quad 10 s spare.
+\who{Mohit} 3:20 (slides 4 and 6, parts of 5, 7, 8 and 9)\quad·\quad \who{Nidhi} 3:30 (slides 1--3, parts of 5, 7,
+8 and 9)\quad·\quad 10 s spare.
 
 \sect{Run sheet}
 \small
@@ -39,8 +39,8 @@ of 5, 7 and 8)\quad·\quad 10 s spare.
 3 Methodology & Nidhi & 0:55--1:40 & One row per view of the utterance and its probe. On hidden states: PRiSM's attention, a BiGRU, a chunk-shuffled BiGRU. Bottom row: three ways of scoring, and references that never hear the audio. \\
 \rowcolor{sage} \multicolumn{4}{@{}l}{\textbf{Handover to Mohit}} \\
 4 Experiments & Mohit & 1:40--2:20 & Rebuilt Vaani-Hi with PRiSM's code: 22,551 utterances, 1,570 speaker codes from the file names. The release has 26,385 rows but 21,481 distinct recordings. Samples: picture = topic, phones = what the probe sees. \\
-5 Work done & Mohit & 2:20--2:40 & 72,899 utterances transcribed, 1,273 probe runs, 26,033 stops measured, PRiSM reproduced (45.5 vs 45.7). My part of the work. \\
- & Nidhi & 2:40--2:55 & My part: rebuild check, hidden states, all 191 hidden-state runs, the control, the test-time ablation, prosody and fusion. Not done: hand check of landmarks, ZIPA hidden states on shared pictures. \\
+5 Work done & Mohit & 2:20--2:35 & 72,899 utterances transcribed, 1,273 probe runs, 26,033 stops measured, PRiSM reproduced (45.5 vs 45.7). My part: the data and benchmark behind the speaker and picture results, PRiSM's release, the transcript probes, the duration study. \\
+ & Nidhi & 2:35--2:55 & My part: the hidden states. All 191 hidden-state runs, which show PRiSM's gap comes from its attention probe; the speaker control, the test-time ablation, the prosody study. \\
 6 Results & Mohit & 2:55--3:50 & Speaker ID alone 98.0, picture ID 61.8, voice 41.6 (10.1 on new speakers, majority 10.0; 33.2 with swapped labels, so it memorises speakers). Benchmark: best probe +7.5 over the majority with all pictures; on shared pictures every interval reaches zero or below. \\
 7 Analysis & Mohit & 3:50--4:10 & Bigrams beat unigrams by 2.4 and 5.1 with all pictures, by 0.2 and 0.3 on shared ones: the gain follows the topic. On shared pictures the shuffled BiGRU even wins. \\
  & Nidhi & 4:10--4:55 & Hidden-state BiGRU vs chunk-shuffled: +1.3 (\textit{p}\,=\,.16). Test-time shuffling drops it to 9.9, but training on shuffled chunks gives 17.8 vs 17.5, so that drop is mismatched input. The BiGRU beats PRiSM's attention by 6.7 (W2V2) and 5.7 (ZIPA). \\
@@ -48,7 +48,8 @@ of 5, 7 and 8)\quad·\quad 10 s spare.
 8 Outcomes & Mohit & 5:15--5:45 & Held: PRiSM reproduces, our checkpoint, benchmark and test set are public. Did not hold: nothing beats the 20.3 majority on shared pictures; order adds nothing there; lengthening disappears in clean audio. \\
  & Nidhi & 5:45--6:15 & Some signal beyond the channel (13.6 vs 10.0 against the channel-matched null). Prosody 11.9 vs majority 10.0; fused, about 12 km less error over 5 seeds, Recall@1 never raised. Limits: 12 Haryana speakers; release speakers estimated from voices. \\
 \rowcolor{sage} \multicolumn{4}{@{}l}{\textbf{Handover to Mohit}} \\
-9 Future plan & Mohit & 6:15--6:50 & More Haryana speakers (2,392 codes in our RQ2 audio vs 12 in Vaani-Hi), hand-checked landmarks, more layers with the channel-matched null, offer the benchmark to PRiSM's authors. QR codes: repo and test set. Close (below). \\
+9 Future plan & Mohit & 6:15--6:35 & More Haryana speakers (2,392 codes in our RQ2 audio vs 12 in Vaani-Hi), hand-checked landmarks, the benchmark offered to PRiSM's authors. \\
+ & Nidhi & 6:35--6:50 & More hidden-state layers with the channel-matched null; ZIPA hidden states on shared pictures. QR codes: repo and test set. Close (below). \\
 \bottomrule
 \end{tabularx}
 
@@ -57,8 +58,9 @@ of 5, 7 and 8)\quad·\quad 10 s spare.
 \handover{Mohit $\rightarrow$ Nidhi (slide 7, after the bigram rows)}{``Nidhi ran the hidden-state probes.''}
 \handover{Nidhi $\rightarrow$ Mohit (slide 7, after the hidden-state rows)}{``Mohit measured the durations.''}
 \handover{Mohit $\rightarrow$ Nidhi (slide 8, after what did not hold)}{``Nidhi.''}
-\handover{Nidhi $\rightarrow$ Mohit (end of slide 8)}{``Mohit will close.''}
-\handover{Close (Mohit, slide 9)}{``Geolocating this speech rewards knowing the speaker and the picture, not order, duration or melody. Thank you; we are happy to take questions.''}
+\handover{Nidhi $\rightarrow$ Mohit (end of slide 8)}{``Mohit will start the next steps.''}
+\handover{Mohit $\rightarrow$ Nidhi (slide 9, after the benchmark)}{``Nidhi will close.''}
+\handover{Close (Nidhi, slide 9)}{``Geolocating this speech rewards knowing the speaker and the picture, not order, duration or melody. Thank you; we are happy to take questions.''}
 
 \newpage
 \sect{Questions: what to say, where to point, who answers}
@@ -77,7 +79,7 @@ Is Haryana lengthening real? & Pooled ×1.14, but Haryana recordings are noisier
 Do the recognizers write gemination? & Rarely: doubled stops in about 1--2\% of Haryana stops. & §5.5 & Nidhi \\
 Does intonation help? & Prosody alone 11.9 vs majority 10.0 on new speakers; fused with transcripts it cuts about 12 km, never raises Recall@1. & Slide 8; §5.6 & Nidhi \\
 Layer 2 scores 20.5, higher than 17.5? & Early layers keep more channel detail, and we have no channel-matched null for layer 2, so we do not call it dialect. & §6 & Nidhi \\
-What are Recall@1 and lift? & Share of test utterances placed at the right pincode; lift is Recall@1 minus the majority guess on the same utterances. & Slide 3 & Mohit \\
+What are Recall@1 and lift? & Share of test utterances placed at the right pincode; lift is Recall@1 minus the majority guess on the same utterances. & Slide 3 & Nidhi \\
 Can we run it? & Public repo; \texttt{infer.py} downloads the Drive test set, checks its digests, and gives 21.9 Recall@1, 417 km for the ZIPA checkpoint. & Slide 9 & Mohit \\
 \bottomrule
 \end{tabularx}

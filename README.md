@@ -101,24 +101,27 @@ probes · `paper/` report · `docs/` design notes and data audits · `slurm/`, `
 
 ## Who did what
 
-**Mohit Kumar Singh**
-- Data: rebuilt Vaani-Hi with speaker codes (22,551 recordings), made PRiSM's split and the speaker-disjoint split,
-  merged look-alike speaker codes into speaker groups, and built the 5-fold benchmark with its shared-picture track.
-- PRiSM's release: audited it (duplicated audio across splits, misplaced coordinates) and made the corrected version.
-- Recognizers and probes: ran the W2V2 and ZIPA phone transcription of every dataset, all transcript-probe runs
-  (character and phone BiGRUs, shuffled BiGRUs, unigram and bigram MLPs) on every split, the voice, channel and
-  prosody-statistics probes, the lookup baselines and the description-length (MDL) runs.
-- Analysis: the scoring pipeline, confidence intervals over speaker groups, the shuffled and channel-matched nulls,
-  and the consonant-duration study of RQ2 (forced alignment, duration measurement, signal-to-noise check).
-- Release: the checkpoints, the inference script with the verified test-set download, the Drive test set, the
-  report and the slides.
+**Mohit Kumar Singh**: the data, speakers and topic (RQ0), transcripts (RQ1) and consonant duration (RQ2).
+- Speakers and topic: rebuilt Vaani-Hi with speaker codes, made the speaker-disjoint split, merged look-alike codes
+  into speaker groups, built the 5-fold benchmark with its shared-picture track, and ran the lookups and the voice and
+  channel probes that show PRiSM's split rewards knowing the speaker and the picture.
+- PRiSM's release: audited it (duplicated audio across splits, misplaced coordinates), made the corrected version and
+  reproduced PRiSM's transcript probe on it.
+- Transcripts: ran the W2V2 and ZIPA phone transcription of every dataset and every transcript-probe run (character
+  and phone BiGRUs, shuffled BiGRUs, unigram and bigram MLPs), plus the prosody-statistics and description-length runs.
+- Duration: measured voiceless-stop duration in Haryana and New Delhi audio (forced alignment, signal-to-noise check).
+- Analysis and release: the scoring pipeline with confidence intervals and nulls, the checkpoints, the inference script
+  with the verified test-set download, the Drive test set, the report and the slides.
 
-**Nidhi Vaidya**
-- Data: verified that our rebuild of Vaani-Hi matches bit for bit (all 22,551 recordings and labels).
-- Hidden states: extracted the W2V2 and ZIPA hidden states on the Ada cluster and ran the layer sweep.
-- Representation probes: ran every representation-probe run (attention, order-aware and chunk-shuffled probes):
-  W2V2 on new speakers, on PRiSM's split and on the benchmark, ZIPA on the benchmark, and the speaker-control task.
-- Order and prosody: added the test-time order ablation, trained the prosody BiGRU and its fusion with the transcript
-  probe (RQ3, `results/nidhi/FINAL_RQ3.md`), and wrote the syllable analysis of the recognizers' output (RQ2,
-  `results/nidhi/`).
-- Setup and writing: fixed the Ada job setup and edited the proposal.
+**Nidhi Vaidya**: hidden states and PRiSM's comparison (RQ1), the speaker control, and melody (RQ3).
+- PRiSM's comparison: extracted the W2V2 and ZIPA hidden states on the Ada cluster and ran every hidden-state probe
+  (PRiSM's attention probe, an order-aware BiGRU and Transformer, a chunk-shuffled BiGRU) on PRiSM's split, on new
+  speakers and on the benchmark, which shows that PRiSM's transcripts-over-hidden-states gap comes from its attention
+  probe.
+- Order in hidden states: ran the layer sweep and the test-time order ablation, which separates order from mismatched
+  input.
+- Speaker control: ran the control task for the hidden-state probes, which shows they do not memorise speakers.
+- Melody: trained the prosody BiGRU and its fusion with the transcript probe (RQ3, `results/nidhi/FINAL_RQ3.md`), and
+  analysed syllables in the recognizers' output (RQ2, `results/nidhi/`).
+- Data and setup: verified that our rebuild of Vaani-Hi matches bit for bit (all 22,551 recordings and labels), set up
+  the Ada jobs, and edited the proposal.

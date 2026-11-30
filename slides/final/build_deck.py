@@ -705,14 +705,14 @@ def build():
     # 5. Work done ------------------------------------------------------------------------------------------------------
     n_rp = sum(1 for p in (RES / "runs").glob("rp_*/metrics.json"))
     s = d._slide(notes=(
-        "Mohit, 2:20-2:40 (20 s), then Nidhi, 2:40-2:55 (15 s).\n"
+        "Mohit, 2:20-2:35 (15 s), then Nidhi, 2:35-2:55 (20 s).\n"
         f"MOHIT: In the top row, {sum(n_tx.values()):,} utterances went through both recognizers, we trained "
         f"{n_runs:,} probe runs and measured {n_stops:,} voiceless stops, and PRiSM's probe reproduces on its own "
-        f"release, {gru_rel[0]:.1f} against the published {paper_tp:.1f}. My part was the data, the release audit, the "
-        "benchmark, the transcript and voice probes, the scoring with its nulls, and the duration study.\n"
-        f"NIDHI: I verified the rebuild, extracted the W2V2 and ZIPA hidden states, and ran all {n_rp} hidden-state "
-        "probe runs, the speaker control, the test-time order ablation, and the prosody BiGRU with its fusion. "
-        "We have not hand-checked the stop landmarks or run ZIPA hidden states on shared pictures."))
+        f"release, {gru_rel[0]:.1f} against the published {paper_tp:.1f}. My part was the data and benchmark behind the "
+        "speaker and picture results, PRiSM's release, the transcript probes and the duration study.\n"
+        f"NIDHI: My part was the hidden states. I extracted them for W2V2 and ZIPA and ran all {n_rp} hidden-state "
+        "probe runs, which show that PRiSM's gap comes from its attention probe, plus the speaker control, the "
+        "test-time order ablation and the prosody study."))
     d.header(s, "Built, run and checked", "Work Done",
              f"We trained {n_runs:,} probe runs and reproduced PRiSM's transcript probe on its release "
              f"({gru_rel[0]:.1f} vs {paper_tp:.1f}).")
@@ -722,27 +722,24 @@ def build():
                 (f"{gru_rel[0]:.1f}", f"PRiSM's probe on its release,\n{gru_rel[2]} seeds (paper {paper_tp:.1f})")],
             y=I(1.8), num=34, lab=13)
     who = [("Mohit Kumar Singh", [
-                f"Rebuilt Vaani-Hi, made both splits, merged {n_codes:,} speaker codes into {n_groups:,} groups, "
-                f"built the {n_folds}-fold benchmark.",
+                f"Rebuilt Vaani-Hi with speaker codes, merged {n_codes:,} codes into {n_groups:,} groups and built "
+                f"the {n_folds}-fold benchmark, with the lookups, voice and channel probes (RQ0).",
                 f"Audited PRiSM's release ({rel_dup:.1f}% of test rows in training, Shimla "
-                f"{shimla.km_from_valid_median:.0f} km off) and corrected it.",
-                "Transcribed every dataset with both recognizers; ran the transcript, voice, channel and prosody-"
-                "statistics probes, lookups and MDL.",
-                "Scoring with CIs and nulls; RQ2 duration study; checkpoints and test set."]),
+                f"{shimla.km_from_valid_median:.0f} km off), corrected it and reproduced its probe.",
+                "Transcribed every dataset with both recognizers and ran every transcript probe and MDL (RQ1).",
+                "Measured stop duration with its SNR check (RQ2); scoring with CIs and nulls; checkpoints, test set."]),
            ("Nidhi Vaidya", [
-                "Verified the rebuild bit for bit.",
-                "Extracted W2V2 and ZIPA hidden states on the Ada cluster and ran the layer sweep.",
-                f"Ran all {n_rp} hidden-state probe runs (attention, BiGRU, chunk-shuffled) and the speaker "
-                "control task.",
-                "Added the test-time order ablation; trained the prosody BiGRU and its fusion (RQ3); analysed "
-                "syllables in recognizer output (RQ2)."])]
+                f"Extracted W2V2 and ZIPA hidden states and ran all {n_rp} hidden-state probe runs; they trace "
+                "PRiSM's gap to its attention probe.",
+                "Ran the layer sweep and the test-time order ablation that separates order from mismatched input "
+                "(RQ1).",
+                "Ran the speaker control and showed that the hidden-state probes do not memorise speakers.",
+                "Trained the prosody BiGRU and its fusion (RQ3); analysed syllables in recognizer output (RQ2); "
+                "verified the rebuild."])]
     for k, (name, items) in enumerate(who):
         x0 = LM + I(6.2) * k
-        d.text(s, name, x0, I(3.4), I(5.9), I(0.35), size=16, font=SERIF, bold=True, color=INK)
-        d.bullets(s, items, x=x0, y=I(3.82), w=I(5.85), h=I(2.4), size=13.5, gap=4)
-    d.deflist(s, [("Not done", "Hand check of the stop landmarks on a sample; ZIPA hidden states on shared pictures; "
-                               "BiGRU probes on layers other than W2V2 layers 2 and 24 and ZIPA's last.")],
-              y=I(6.3), label_w=I(1.3), size=14, row=I(0.6))
+        d.text(s, name, x0, I(3.3), I(5.9), I(0.4), size=18, font=SERIF, bold=True, color=INK)
+        d.bullets(s, items, x=x0, y=I(3.8), w=I(5.85), h=I(3.2), size=15.5, gap=8)
 
     # 6. Results ----------------------------------------------------------------------------------------------------------
     rows6 = [("#", "LOOKUP AND VOICE"),
@@ -862,7 +859,7 @@ def build():
         f"{bl('majority', 'speaker_split').recall1:.1f}; fused with a transcript probe it cuts {-fus_km.mean():.0f} km "
         f"on average over {len(fus_km)} seeds and never raises Recall@1. Our main limits are the {har_spk} Haryana "
         "speakers in Vaani-Hi and the speakers on PRiSM's release, which we estimated from voices.\n"
-        "HANDOVER: 'Mohit will close.'"))
+        "HANDOVER: 'Mohit will start the next steps.'"))
     d.header(s, "What held and what did not", "Detailed discussion on positive and negative outcomes",
              f"On shared pictures no probe beats the {maj_sh:.1f} majority; a hidden-state BiGRU beats a "
              "channel-matched null.")
@@ -902,13 +899,13 @@ def build():
     # 9. Future plan ---------------------------------------------------------------------------------------------------------
     q1, q2 = qr_png("qr_repo", repo), qr_png("qr_drive", drive)
     s = d._slide(notes=(
-        "Mohit, 6:15-6:50 (35 s).\n"
-        f"- First, more Haryana speakers. Vaani-Hi has {har_spk}; our RQ2 audio has {har_rq2:,} Haryana speaker codes "
-        "that could join the benchmark.\n"
-        "- Then a hand check of the stop landmarks, more hidden-state layers with the channel-matched null, and the "
-        "benchmark offered to PRiSM's authors.\n"
-        "- The code, data recipe, checkpoints and test set are public; the QR codes link to them.\n"
-        "Close: 'Geolocating this speech rewards knowing the speaker and the picture, not order, duration or melody. "
+        "Mohit, 6:15-6:35 (20 s); Nidhi, 6:35-6:50 (15 s).\n"
+        f"MOHIT: First, more Haryana speakers. Vaani-Hi has {har_spk}; our RQ2 audio has {har_rq2:,} Haryana speaker "
+        "codes that could join the benchmark. Then a hand check of the stop landmarks, and the benchmark offered to "
+        "PRiSM's authors. HANDOVER: 'Nidhi will close.'\n"
+        "NIDHI: On hidden states, more layers with the channel-matched null, and ZIPA hidden states on shared "
+        "pictures. The code, data recipe, checkpoints and test set are public; the QR codes link to them.\n"
+        "Close (Nidhi): 'Geolocating this speech rewards knowing the speaker and the picture, not order, duration or melody. "
         "Thank you; we are happy to take questions.'"))
     d.header(s, "Next steps · code and data", "Future Plan",
              f"Vaani-Hi has {har_spk} Haryana speakers, too few to test a Haryana effect on new speakers.")

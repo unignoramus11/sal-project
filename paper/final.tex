@@ -392,20 +392,23 @@ Vaani is released under CC BY 4.0 with speaker consent. We report only aggregate
 only groups recordings under anonymous speaker codes.
 
 \section*{Contributions}
-Mohit Kumar Singh rebuilt Vaani-Hi with speaker codes, made PRiSM's split and the speaker-disjoint split, merged
-look-alike speaker codes into speaker groups, and built the benchmark with its shared-picture track. He audited
-PRiSM's release and made the corrected version. He ran the W2V2 and ZIPA transcription of every dataset, every
-transcript-probe run on every split, the voice, channel and prosody-statistics probes, the lookups and the
-description-length runs. He wrote the scoring pipeline, the confidence intervals over speaker groups and the shuffled
-and channel-matched nulls, and carried out the consonant-duration study of RQ2 (forced alignment, duration
-measurement and the SNR check). He made the released checkpoints, the inference script and the test set, and wrote
-the report and the slides.
+Mohit Kumar Singh led the data, speakers and topic (RQ0), transcripts (RQ1) and consonant duration (RQ2). He rebuilt
+Vaani-Hi with speaker codes, made the speaker-disjoint split, merged look-alike codes into speaker groups, and built the
+benchmark with its shared-picture track. He ran the lookups and the voice and channel probes that show what PRiSM's
+split rewards, audited PRiSM's release, made the corrected version and reproduced PRiSM's transcript probe on it. He ran
+the W2V2 and ZIPA transcription of every dataset, every transcript-probe run and the description-length runs, and
+measured voiceless-stop duration in Haryana and New Delhi audio. He wrote the scoring pipeline with its confidence
+intervals and nulls, made the released checkpoints, the inference script and the test set, and wrote the report and
+the slides.
 
-Nidhi Vaidya verified that our rebuild matches bit for bit (all 22,551 recordings and labels). She extracted the W2V2
-and ZIPA hidden states on the Ada cluster and ran the layer sweep. She ran every hidden-state probe run (attention, order-aware and chunk-shuffled probes), for W2V2 with new speakers,
-under PRiSM's split and on the benchmark, for ZIPA on the benchmark, and for the speaker-control task. She added the test-time order ablation, trained the prosody BiGRU and its
-fusion with the transcript probe (RQ3), and wrote the syllable analysis of the recognizers' output (RQ2). She fixed
-the Ada job setup and edited the proposal.
+Nidhi Vaidya led the hidden states and PRiSM's comparison (RQ1), the speaker control, and melody (RQ3). She extracted
+the W2V2 and ZIPA hidden states on the Ada cluster and ran every hidden-state probe (PRiSM's attention probe, the
+order-aware BiGRU and Transformer, the chunk-shuffled BiGRU) on PRiSM's split, on new speakers and on the benchmark;
+these runs show that PRiSM's gap between transcripts and hidden states comes from its attention probe. She ran the
+layer sweep, the test-time order ablation that separates order from mismatched input, and the control task showing
+that the hidden-state probes do not memorise speakers. She trained the prosody BiGRU and its fusion with the transcript
+probe, analysed syllables in the recognizers' output, verified that our rebuild matches bit for bit (all 22,551 recordings and labels), set up
+the Ada jobs and edited the proposal.
 
 \section*{Code and data}
 Code, splits, results and two trained probes are at \url{https://github.com/unignoramus11/sal-project}, and the
