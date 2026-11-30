@@ -1,0 +1,94 @@
+% Speaker guide for the final evaluation (2 Dec 2026): who presents which slide, when, and what to say.
+% Build: cd slides/final && latexmk -xelatex -quiet speaker_guide.tex
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=14mm,top=11mm,bottom=10mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Carlito}
+\newfontfamily\serif{Caladea}
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{12352A}
+\definecolor{kick}{HTML}{5C8F72}
+\definecolor{sage}{HTML}{E2F0D9}
+\definecolor{cap}{HTML}{6E7B74}
+\usepackage{tabularx,booktabs,array,colortbl}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.1em,label=--}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.13}
+\newcommand{\who}[1]{\textbf{\color{ink}#1}}
+\newcommand{\sect}[1]{\par\vspace{5pt}{\serif\bfseries\large\color{ink}#1}\par\vspace{3pt}}
+\newcommand{\handover}[2]{\par\vspace{3pt}\colorbox{sage}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{\color{ink}#1}\quad\emph{#2}}}\par\vspace{3pt}}
+
+\begin{document}
+{\color{kick}\footnotesize\textbf{FINAL EVALUATION · 2 DECEMBER 2026, 10:00}}\par
+{\serif\bfseries\LARGE\color{ink}Order, Duration, or Melody? Speaker guide}\par\vspace{4pt}
+7 minutes of talk, then 3 minutes of questions. Nine slides, no backup slides: answer questions from the slides or
+point to the report (section numbers below).\par
+\who{Mohit} 3:40 (slides 4 and 6, parts of 5, 7 and 8, slide 9)\quad·\quad \who{Nidhi} 3:10 (slides 1--3, parts
+of 5, 7 and 8)\quad·\quad 10 s spare.
+
+\sect{Run sheet}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{2.6cm} p{1.1cm} p{1.35cm} X@{}}
+\toprule
+\textbf{Slide} & \textbf{Who} & \textbf{Time} & \textbf{Say} \\
+\midrule
+1 Title & Nidhi & 0:00--0:15 & At the mid evaluation we asked this question; today we answer it. None of the three: PRiSM's task rewards knowing the speaker and the picture. \\
+2 Problem definition & Nidhi & 0:15--0:55 & PRiSM's phone BiGRU misses by 146 km, its attention probe on hidden states by 253 km, and PRiSM credits phone order without testing it. 97.9\% of test utterances have their speaker in training; 68\% describe a picture of the speaker's own district. RQ0 to RQ3. \\
+3 Methodology & Nidhi & 0:55--1:40 & One row per view of the utterance and its probe. On hidden states: PRiSM's attention, a BiGRU, a chunk-shuffled BiGRU. Bottom row: three ways of scoring, and references that never hear the audio. \\
+\rowcolor{sage} \multicolumn{4}{@{}l}{\textbf{Handover to Mohit}} \\
+4 Experiments & Mohit & 1:40--2:20 & Rebuilt Vaani-Hi with PRiSM's code: 22,551 utterances, 1,570 speaker codes from the file names. The release has 26,385 rows but 21,481 distinct recordings. Samples: picture = topic, phones = what the probe sees. \\
+5 Work done & Mohit & 2:20--2:40 & 72,899 utterances transcribed, 1,273 probe runs, 26,033 stops measured, PRiSM reproduced (45.5 vs 45.7). My part of the work. \\
+ & Nidhi & 2:40--2:55 & My part: rebuild check, hidden states, all 191 hidden-state runs, the control, the test-time ablation, prosody and fusion. Not done: hand check of landmarks, ZIPA hidden states on shared pictures. \\
+6 Results & Mohit & 2:55--3:50 & Speaker ID alone 98.0, picture ID 61.8, voice 41.6 (10.1 on new speakers, majority 10.0; 33.2 with swapped labels, so it memorises speakers). Benchmark: best probe +7.5 over the majority with all pictures; on shared pictures every interval reaches zero or below. \\
+7 Analysis & Mohit & 3:50--4:10 & Bigrams beat unigrams by 2.4 and 5.1 with all pictures, by 0.2 and 0.3 on shared ones: the gain follows the topic. On shared pictures the shuffled BiGRU even wins. \\
+ & Nidhi & 4:10--4:55 & Hidden-state BiGRU vs chunk-shuffled: +1.3 (\textit{p}\,=\,.16). Test-time shuffling drops it to 9.9, but training on shuffled chunks gives 17.8 vs 17.5, so that drop is mismatched input. The BiGRU beats PRiSM's attention by 6.7 (W2V2) and 5.7 (ZIPA). \\
+ & Mohit & 4:55--5:15 & Haryana stops ×1.14 pooled, but ×1.23 in the noisiest fifth and ×0.99 in the cleanest; geminates still ×1.65, so the measure works. \\
+8 Outcomes & Mohit & 5:15--5:45 & Held: PRiSM reproduces, our checkpoint, benchmark and test set are public. Did not hold: nothing beats the 20.3 majority on shared pictures; order adds nothing there; lengthening disappears in clean audio. \\
+ & Nidhi & 5:45--6:15 & Some signal beyond the channel (13.6 vs 10.0 against the channel-matched null). Prosody 11.9 vs majority 10.0; fused, about 12 km less error over 5 seeds, Recall@1 never raised. Limits: 12 Haryana speakers; release speakers estimated from voices. \\
+\rowcolor{sage} \multicolumn{4}{@{}l}{\textbf{Handover to Mohit}} \\
+9 Future plan & Mohit & 6:15--6:50 & More Haryana speakers (2,392 codes in our RQ2 audio vs 12 in Vaani-Hi), hand-checked landmarks, more layers with the channel-matched null, offer the benchmark to PRiSM's authors. QR codes: repo and test set. Close (below). \\
+\bottomrule
+\end{tabularx}
+
+\sect{Exact lines}
+\handover{Nidhi $\rightarrow$ Mohit (end of slide 3)}{``Mohit built the data and the benchmark; he will describe them.''}
+\handover{Mohit $\rightarrow$ Nidhi (slide 7, after the bigram rows)}{``Nidhi ran the hidden-state probes.''}
+\handover{Nidhi $\rightarrow$ Mohit (slide 7, after the hidden-state rows)}{``Mohit measured the durations.''}
+\handover{Mohit $\rightarrow$ Nidhi (slide 8, after what did not hold)}{``Nidhi.''}
+\handover{Nidhi $\rightarrow$ Mohit (end of slide 8)}{``Mohit will close.''}
+\handover{Close (Mohit, slide 9)}{``Geolocating this speech rewards knowing the speaker and the picture, not order, duration or melody. Thank you; we are happy to take questions.''}
+
+\newpage
+\sect{Questions: what to say, where to point, who answers}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.1cm} X p{1.9cm} p{1.0cm}@{}}
+\toprule
+\textbf{If asked} & \textbf{Answer} & \textbf{Point to} & \textbf{Who} \\
+\midrule
+How do you know it is the speaker? & Speaker-ID lookup 98.0; voice 41.6 falls to 10.1 on new speakers (majority 10.0); with swapped labels voice still scores 33.2 vs 14.0. & Slide 6; §5.1, App.\ D & Mohit \\
+Isn't topic part of dialect? & The picture lookup is +18.4 with all pictures and $-$10.2 on shared ones; the picture names the district, which needs no dialect. & Slide 6; §5.1 & Mohit \\
+So there is no location signal at all? & There is some: on shared pictures the hidden-state BiGRU beats the channel-matched null, 13.6 vs 10.0 (\textit{p}\,<\,.001). It is smaller than what the majority guess gets. & Slide 8; App.\ E & Nidhi \\
+Doesn't the test-time shuffle (18.4 $\rightarrow$ 9.9) show order matters? & No: a BiGRU trained on shuffled chunks scores 17.8 vs 17.5 ordered. The drop is mismatched input. & Slide 7; §5.3 & Nidhi \\
+Do transcripts beat hidden states? & Only against PRiSM's attention probe. With a BiGRU, hidden states are 1.9 (W2V2) and 1.5 (ZIPA) ahead, not significant after Holm (\textit{p}\,=\,.072). & Slide 7; §5.4 & Nidhi \\
+Are your speaker codes reliable? & We merged look-alike codes by voice: 1,570 codes into 1,327 groups; 1.1--7.4\% of test utterances per fold still have a look-alike in training. & Slide 5; §3 & Mohit \\
+What is wrong with PRiSM's release? & 28.0\% of its test rows have their exact audio in training; Shimla is placed 844 km away, in Afghanistan. We reproduce 45.5 vs 45.7. & Slide 5; §3, §5.2 & Mohit \\
+Is Haryana lengthening real? & Pooled ×1.14, but Haryana recordings are noisier (SNR 26.8 vs 31.8 dB); ×0.99 in the cleanest fifth. Geminates ×1.65 show the measure works. & Slide 7; §5.5, App.\ H & Mohit \\
+Do the recognizers write gemination? & Rarely: doubled stops in about 1--2\% of Haryana stops. & §5.5 & Nidhi \\
+Does intonation help? & Prosody alone 11.9 vs majority 10.0 on new speakers; fused with transcripts it cuts about 12 km, never raises Recall@1. & Slide 8; §5.6 & Nidhi \\
+Layer 2 scores 20.5, higher than 17.5? & Early layers keep more channel detail, and we have no channel-matched null for layer 2, so we do not call it dialect. & §6 & Nidhi \\
+What are Recall@1 and lift? & Share of test utterances placed at the right pincode; lift is Recall@1 minus the majority guess on the same utterances. & Slide 3 & Mohit \\
+Can we run it? & Public repo; \texttt{infer.py} downloads the Drive test set, checks its digests, and gives 21.9 Recall@1, 417 km for the ZIPA checkpoint. & Slide 9 & Mohit \\
+\bottomrule
+\end{tabularx}
+
+\sect{Be careful to say}
+\begin{itemize}
+\item Hidden states ahead of transcripts by 1.9 and 1.5 is \textbf{not significant} after Holm (\textit{p}\,=\,.072): say ``match or slightly beat''.
+\item The voice probe memorises speakers; the phone and hidden-state probes \textbf{do not} (control task). Do not say attention's score is speaker identity.
+\item The bigram gain disappears when the topic is removed, but the shared-picture track also has a third of the training data: say ``follows the topic'', not ``is only topic''.
+\item Control task: 5 seeds for the hidden-state probes, 2 for the phone BiGRUs. ZIPA hidden states were run with all pictures only.
+\item On PRiSM's release, speakers are \textbf{estimated} from voices; the 97.9\% overlap is measured on our rebuild.
+\item Stop landmarks are automatic and \textbf{not} hand-checked; say ``it is the next check''.
+\end{itemize}
+\end{document}
