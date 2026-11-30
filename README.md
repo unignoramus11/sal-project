@@ -1,7 +1,7 @@
 # Order, Duration, or Melody?
 
-Probing what phone recognizers use to geolocate Haryanvi and Hindi-belt speech. Course project for Speech Analysis
-and Linguistics (Monsoon 2026), IIIT Hyderabad, by Mohit Kumar Singh and Nidhi Vaidya.
+Geolocating Haryanvi and Hindi-belt speech rewards knowing the speaker and the picture. Course project for Speech
+Analysis and Linguistics (Monsoon 2026), IIIT Hyderabad, by Mohit Kumar Singh and Nidhi Vaidya.
 
 PRiSM (Bharadwaj et al., ACL 2026) geolocates Vaani-Hi utterances from phone recognizer output and credits phone
 order for its transcript probe's lead. We test whether the probes use speakers, topic, phone order, consonant
@@ -101,13 +101,24 @@ probes · `paper/` report · `docs/` design notes and data audits · `slurm/`, `
 
 ## Who did what
 
-**Nidhi Vaidya** ran everything on the Ada cluster. She verified that our rebuild of Vaani-Hi matches bit for bit
-(all 22,551 recordings and labels), extracted the W2V2 hidden states, ran the layer sweep and every
-representation-probe run (attention, order-aware and chunk-shuffled probes, on new speakers and on the benchmark),
-added the test-time order ablation, and fixed the Ada job setup. She also trained the prosody BiGRU and its fusion
-with the transcript probe (RQ3, `results/nidhi/FINAL_RQ3.md`), wrote the syllable analysis of the recognizers'
-output (RQ2, `results/nidhi/`), and edited the proposal.
+**Mohit Kumar Singh**
+- Data: rebuilt Vaani-Hi with speaker codes (22,551 recordings), made PRiSM's split and the speaker-disjoint split,
+  merged look-alike speaker codes into speaker groups, and built the 5-fold benchmark with its shared-picture track.
+- PRiSM's release: audited it (duplicated audio across splits, misplaced coordinates) and made the corrected version.
+- Recognizers and probes: ran the W2V2 and ZIPA phone transcription of every dataset, all transcript-probe runs
+  (character and phone BiGRUs, shuffled BiGRUs, unigram and bigram MLPs) on every split, the voice, channel and
+  prosody-statistics probes, the lookup baselines and the description-length (MDL) runs.
+- Analysis: the scoring pipeline, confidence intervals over speaker groups, the shuffled and channel-matched nulls,
+  and the consonant-duration study of RQ2 (forced alignment, duration measurement, signal-to-noise check).
+- Release: the checkpoints, the inference script with the verified test-set download, the Drive test set, the
+  report and the slides.
 
-**Mohit Kumar Singh** rebuilt the dataset and the splits, audited PRiSM's release, built the benchmark, ran the
-phone transcription and the transcript, voice, channel and prosody-statistics probes, measured consonant duration
-(RQ2), and wrote the analysis, the report and the slides.
+**Nidhi Vaidya**
+- Data: verified that our rebuild of Vaani-Hi matches bit for bit (all 22,551 recordings and labels).
+- Hidden states: extracted the W2V2 and ZIPA hidden states on the Ada cluster and ran the layer sweep.
+- Representation probes: ran every representation-probe run (attention, order-aware and chunk-shuffled probes):
+  W2V2 on new speakers, on PRiSM's split and on the benchmark, ZIPA on the benchmark, and the speaker-control task.
+- Order and prosody: added the test-time order ablation, trained the prosody BiGRU and its fusion with the transcript
+  probe (RQ3, `results/nidhi/FINAL_RQ3.md`), and wrote the syllable analysis of the recognizers' output (RQ2,
+  `results/nidhi/`).
+- Setup and writing: fixed the Ada job setup and edited the proposal.
